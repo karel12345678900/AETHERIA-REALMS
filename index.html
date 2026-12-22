@@ -1,4 +1,4 @@
-<<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -14,6 +14,7 @@
     color: #fff;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   #game { width: 100vw; height: 100vh; }
   #hud {
@@ -45,17 +46,6 @@
     top: 35px; left: 35px;
     pointer-events: none;
   }
-  #hint {
-    position: fixed;
-    bottom: 170px; left: 50%;
-    transform: translateX(-50%);
-    background: rgba(0,0,0,0.6);
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 12px;
-    z-index: 15;
-    pointer-events: none;
-  }
 </style>
 </head>
 <body>
@@ -67,7 +57,6 @@
 </div>
 
 <div id="joystick"><div id="stick"></div></div>
-<div id="hint">🕹️ Arrastra el círculo para moverte</div>
 <div id="game"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
@@ -76,7 +65,6 @@ const TILE = 32;
 const MAP_W = 40;
 const MAP_H = 30;
 
-// Mapa: 0=pasto, 1=árbol, 2=agua, 3=camino
 const MAP = [];
 for (let y = 0; y < MAP_H; y++) {
   MAP[y] = [];
@@ -122,9 +110,7 @@ class WorldScene extends Phaser.Scene {
     for (let y = 0; y < MAP_H; y++) {
       for (let x = 0; x < MAP_W; x++) {
         if (MAP[y][x] === 1 || MAP[y][x] === 2) {
-          const obs = this.add.rectangle(
-            x * TILE + TILE / 2, y * TILE + TILE / 2, TILE, TILE
-          );
+          const obs = this.add.rectangle(x * TILE + 16, y * TILE + 16, TILE, TILE);
           obs.setVisible(false);
           this.physics.add.existing(obs, true);
           this.obstacles.add(obs);
@@ -150,47 +136,16 @@ class WorldScene extends Phaser.Scene {
 
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT");
     this.setupJoystick();
-
-    setTimeout(() => {
-      const h = document.getElementById("hint");
-      if (h) { h.style.transition = "opacity 1s"; h.style.opacity = "0"; }
-    }, 4000);
   }
 
   setupJoystick() {
-  this.joy = { active: false, dx: 0, dy: 0, cx: 0, cy: 0 };
-  const joyEl = document.getElementById("joystick");
-  const stickEl = document.getElementById("stick");
+    this.joy = { active: false, dx: 0, dy: 0, cx: 0, cy: 0 };
+    const joyEl = document.getElementById("joystick");
+    const stickEl = document.getElementById("stick");
 
-  joyEl.style.background = "rgba(255,0,0,0.3)";
-  joyEl.addEventListener("touchstart", () => {
-    document.getElementById("hud").style.background = "red";
-  }, { passive: true });
-
-  const start = (e) => {
-
-    const start = (e) => {
-      e.preventDefault();
-      const rect = joyEl.getBoundingClientRect();
-      this.joy.cx = rect.left + rect.width / 2;
-      this.joy.cy = rect.top + rect.height / 2;
-      this.joy.active = true;
-      this.moveStick(e.touches ? e.touches[0] : e);
-    };
-    const move = (e) => {
-      if (!this.joy.active) return;
-      e.preventDefault();
-      this.moveStick(e.touches ? e.touches[0] : e);
-    };
-    const end = () => {
-      this.joy.active = false;
-      this.joy.dx = 0; this.joy.dy = 0;
-      stickEl.style.top = "35px";
-      stickEl.style.left = "35px";
-    };
-    const moveStick = (t) => {
-      const dx = t.clientX - this.joy.cx;
-      const dy = t.clientY - this.joy.cy;
+    const updateStick = (px, py) => {
+      const dx = px - this.joy.cx;
+      const dy = py - this.joy.cy;
       const dist = Math.min(Math.hypot(dx, dy), 40);
       const ang = Math.atan2(dy, dx);
       const nx = Math.cos(ang) * dist;
@@ -199,6 +154,30 @@ class WorldScene extends Phaser.Scene {
       stickEl.style.top = (35 + ny) + "px";
       this.joy.dx = nx / 40;
       this.joy.dy = ny / 40;
+    };
+
+    const start = (e) => {
+      e.preventDefault();
+      const rect = joyEl.getBoundingClientRect();
+      this.joy.cx = rect.left + rect.width / 2;
+      this.joy.cy = rect.top + rect.height / 2;
+      this.joy.active = true;
+      const t = e.touches ? e.touches[0] : e;
+      updateStick(t.clientX, t.clientY);
+    };
+
+    const move = (e) => {
+      if (!this.joy.active) return;
+      e.preventDefault();
+      const t = e.touches ? e.touches[0] : e;
+      updateStick(t.clientX, t.clientY);
+    };
+
+    const end = () => {
+      this.joy.active = false;
+      this.joy.dx = 0; this.joy.dy = 0;
+      stickEl.style.left = "35px";
+      stickEl.style.top = "35px";
     };
 
     joyEl.addEventListener("touchstart", start, { passive: false });
@@ -214,10 +193,10 @@ class WorldScene extends Phaser.Scene {
     const speed = 180;
     let vx = 0, vy = 0;
 
-    if (this.joy.active) {
+    if (this.joy && this.joy.active) {
       vx = this.joy.dx * speed;
       vy = this.joy.dy * speed;
-    } else {
+    } else if (this.keys) {
       if (this.keys.A.isDown || this.keys.LEFT.isDown) vx -= speed;
       if (this.keys.D.isDown || this.keys.RIGHT.isDown) vx += speed;
       if (this.keys.W.isDown || this.keys.UP.isDown) vy -= speed;
