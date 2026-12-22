@@ -158,9 +158,16 @@ class WorldScene extends Phaser.Scene {
   }
 
   setupJoystick() {
-    this.joy = { active: false, dx: 0, dy: 0, cx: 0, cy: 0 };
-    const joyEl = document.getElementById("joystick");
-    const stickEl = document.getElementById("stick");
+  this.joy = { active: false, dx: 0, dy: 0, cx: 0, cy: 0 };
+  const joyEl = document.getElementById("joystick");
+  const stickEl = document.getElementById("stick");
+
+  joyEl.style.background = "rgba(255,0,0,0.3)";
+  joyEl.addEventListener("touchstart", () => {
+    document.getElementById("hud").style.background = "red";
+  }, { passive: true });
+
+  const start = (e) => {
 
     const start = (e) => {
       e.preventDefault();
