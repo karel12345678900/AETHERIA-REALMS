@@ -107,7 +107,7 @@ const CLASSES = {
   mage:        { name:"Mago",       icon:"🧙", element:"thunder",color:0x9b59b6, armor:0x6c3483, hp:75,  atk:12, range:220, skill:"Rayo Arcano",      skillCd:3, skillDmg:44, skillType:"ranged", skillRange:250, offhand:"Libro",   branches:["Tormenta","Erudito","Teúrgo"] },
   arcanist:    { name:"Arcanista",  icon:"🔮", element:"fire",   color:0x3498db, armor:0x5dade2, hp:80,  atk:10, range:220, skill:"Bola de Fuego",    skillCd:3, skillDmg:38, skillType:"ranged", skillRange:250, offhand:"Orbe 2°", branches:["Pirotécnico","Cryomante","Vinculador"] },
   healer:      { name:"Sanador",    icon:"✨", element:"water",  color:0xf1c40f, armor:0xf9e79f, hp:100, atk:8,  range:80,  skill:"Ola Curativa",     skillCd:5, skillDmg:0,  skillType:"heal",   skillRange:0,   offhand:"Amuleto", branches:["Hierofante","Cruzado","Oráculo"] },
-  summoner:    { name:"Invocador",  icon:"🐺", element:"earth",  color:0x27ae60, armor:0x52be80, hp:95,  atk:12, range:200, skill:"Roca Espiritual",  skillCd:4, skillDmg:32, skillType:"ranged", skillRange:250, offhand:"Tótem",   branches:["Señor Bestias","Cuidador","Medium"] },
+  summoner:    { name:"Domador",  icon:"🐺", element:"earth",  color:0x27ae60, armor:0x52be80, hp:95,  atk:12, range:200, skill:"Roca Espiritual",  skillCd:4, skillDmg:32, skillType:"ranged", skillRange:250, offhand:"Tótem",   branches:["Señor Bestias","Cuidador","Medium"] },
   necromancer: { name:"Nigromante", icon:"💀", element:"thunder",color:0x95a5a6, armor:0x566573, hp:90,  atk:14, range:200, skill:"Descarga Sombría", skillCd:4, skillDmg:34, skillType:"ranged", skillRange:250, offhand:"Calavera",branches:["Señor Muerte","Segador","Vinculador Oscuro"] }
 };
 const MOBS = {
@@ -2050,86 +2050,1737 @@ WorldScene.prototype.create = function() {
   restoreGoodTiles(this);
 };
 // ===== FIN PARCHE v4 =====
-  // ===== PARCHE v6: RENOMBRE A DOMADOR + BALANCE DE MASCOTAS =====
+  
+// ===== AETHERIA REALMS - PARCHE V7 DOMADOR =====
+
 CLASSES.summoner.name = "Domador";
 CLASSES.summoner.icon = "🐾";
+CLASSES.summoner.skill = "Domar Bestia";
+CLASSES.summoner.skillCd = 2;
 
-saveData.petFainted = saveData.petFainted || false;
+saveData.tamedPets = saveData.tamedPets || [];
 
-// Ajustar daño/HP de mascota al domar (60% del mob + bono del arma)
-const _oldSpawnPetV6 = WorldScene.prototype.spawnPet;
-WorldScene.prototype.spawnPet = function(pet) {
-  if (!pet) return;
-  if (!pet._temp) {
-    const weaponBonus = saveData.equipped && saveData.equipped.weapon ? saveData.equipped.weapon.atk : 0;
-    pet.maxHp = Math.max(10, Math.round(pet.maxHp * 0.6));
-    pet.hp = pet.maxHp;
-    pet.atk = Math.max(2, Math.round(pet.atk * 0.6 + weaponBonus * 0.5));
-    saveData.petFainted = false;
-  }
-  _oldSpawnPetV6.call(this, pet);
-  if (this.pets && this.pets.length) {
-    const last = this.pets[this.pets.length - 1];
-    if (!pet._temp) last.isPermanent = true;
+WorldScene.prototype.spawnPet = function(data) {
+  if (!this.pets) this.pets = [];
+
+  if (this.pets.length >= 3) return;
+
+  const petData = {
+    name: data.name,
+    type: data.type,
+    color: data.color,
+    hp: data.hp,
+    maxHp: data.maxHp,
+    atk: data.atk,
+    nextAttack: 0
+  };
+
+  const sprite = this.add.circle(
+    this.player.x - 25,
+    this.player.y - 25,
+    11,
+    petData.color
+  ).setDepth(12);
+
+  const label = this.add.text(
+    sprite.x,
+    sprite.y - 20,
+    "🐾",
+    { fontSize: "12px" }
+  ).setOrigin(0.5).setDepth(13);
+
+  this.pets.push({
+    ...petData,
+    sprite,
+    label
+  });
+};
+
+// Restaurar mascotas al entrar al mundo
+const _v7Create = WorldScene.prototype.create;
+
+WorldScene.prototype.create = function() {
+  _v7Create.call(this);
+
+  this.pets = [];
+
+  if (saveData.class === "summoner") {
+    saveData.tamedPets.slice(0, 3).forEach(pet => {
+      this.spawnPet(pet);
+    });
   }
 };
 
-// Actualizar lógica de mascotas: consumo de maná, cansancio y repliegue
-const _oldUpdateV6 = WorldScene.prototype.update;
-WorldScene.prototype.update = function(time, delta) {
-  _oldUpdateV6.call(this, time, delta);
-  if (saveData.class !== "summoner" || !this.pets) return;
-  const dt = delta / 1000;
-  const perm = this.pets.find(p => p.isPermanent && p.sprite && p.sprite.active);
-  if (perm) {
-    // Consumo de maná en combate
-    const enCombate = this.mobs && this.mobs.some(m => m.sprite && m.sprite.active &&
-      Phaser.Math.Distance.Between(perm.sprite.x, perm.sprite.y, m.sprite.x, m.sprite.y) < 160);
-    if (enCombate) {
-      saveData.mana = Math.max(0, saveData.mana - dt * 2);
-      if (saveData.mana <= 0) {
-        // Mascota cansada: mitad de daño y velocidad
-        perm._tired = true;
-        perm.sprite.setAlpha(0.65);
-      } else if (perm._tired && saveData.mana > 15) {
-        perm._tired = false;
-        perm.sprite.setAlpha(1);
-      }
-    } else if (perm._tired && saveData.mana > 10) {
-      perm._tired = false;
-      perm.sprite.setAlpha(1);
-    }
-    // Reducir daño si está cansada
-    perm._realAtk = perm._tired ? Math.max(1, Math.round(perm.atk * 0.5)) : perm.atk;
-  }
-};
+// Sistema de captura
+const _v7Skill = WorldScene.prototype.useSkill;
 
-// Interceptar daño que hace la mascota para usar _realAtk
-const _oldUpdateV6b = WorldScene.prototype.update;
-WorldScene.prototype.update = function(time, delta) {
-  if (this.pets) this.pets.forEach(p => { if (p._tired) p._origAtk = p.atk, p.atk = Math.max(1, Math.round(p.atk * 0.5)); });
-  _oldUpdateV6b.call(this, time, delta);
-  if (this.pets) this.pets.forEach(p => { if (p._tired && p._origAtk) { p.atk = p._origAtk; delete p._origAtk; } });
-};
-
-// Habilidad: si la mascota permanente está caída, re-invocarla cuesta 25 maná en zona segura
-const _oldUseSkillV6 = WorldScene.prototype.useSkill;
 WorldScene.prototype.useSkill = function() {
-  if (saveData.class === "summoner" && saveData.petFainted) {
-    if (this.isInSafeZone() && saveData.mana >= 25) {
-      saveData.mana -= 25;
-      saveData.petFainted = false;
-      if (saveData.tamedPet) this.spawnPet(saveData.tamedPet);
-      this.showToast("🐾 ¡Mascota re-invocada!");
-      return;
-    } else if (saveData.petFainted) {
-      this.showToast("💤 Tu mascota descansa. Recupera en Zona Segura (25 maná)");
-      return;
+  if (saveData.class !== "summoner") {
+    return _v7Skill.call(this);
+  }
+
+  if (this.skillCooldown > 0) return;
+
+  if (this.isInSafeZone()) {
+    this.showToast("🛡️ No puedes domar en zona segura");
+    return;
+  }
+
+  if (this.pets.length >= 3) {
+    this.showToast("🐾 Ya tienes 3 bestias");
+    return;
+  }
+
+  let target = null;
+  let distance = 90;
+
+  this.mobs.forEach(mob => {
+    if (!mob.sprite.active) return;
+
+    const d = Phaser.Math.Distance.Between(
+      this.player.x,
+      this.player.y,
+      mob.sprite.x,
+      mob.sprite.y
+    );
+
+    if (
+      d < distance &&
+      mob.hp > 0 &&
+      mob.hp <= mob.maxHp * 0.30
+    ) {
+      target = mob;
+      distance = d;
+    }
+  });
+
+  if (!target) {
+    this.showToast("💫 Debilita un enemigo y acércate");
+    return;
+  }
+
+  this.skillCooldown = 2;
+
+  const pet = {
+    name: target.data.name,
+    type: target.type,
+    color: target.data.color,
+    maxHp: Math.max(15, Math.round(target.maxHp * 0.6)),
+    hp: Math.max(15, Math.round(target.maxHp * 0.6)),
+    atk: Math.max(3, Math.round(target.data.atk * 1.5))
+  };
+
+  target.sprite.destroy();
+  target.hpTag.destroy();
+
+  if (target.shadow) target.shadow.destroy();
+  if (target.barBg) target.barBg.destroy();
+  if (target.barFill) target.barFill.destroy();
+
+  this.mobs = this.mobs.filter(m => m !== target);
+
+  saveData.tamedPets.push(pet);
+  this.spawnPet(pet);
+
+  this.showToast("🐾 ¡" + pet.name + " ahora es tu compañero!");
+  this.saveGame();
+};
+
+// Seguimiento y combate de las tres bestias
+const _v7Update = WorldScene.prototype.update;
+
+WorldScene.prototype.update = function(time, delta) {
+  _v7Update.call(this, time, delta);
+
+  if (saveData.class !== "summoner" || !this.pets) return;
+
+  this.pets.forEach((pet, index) => {
+    if (!pet.sprite.active) return;
+
+    const angle = index * 2.1;
+    const tx = this.player.x + Math.cos(angle) * 35;
+    const ty = this.player.y + Math.sin(angle) * 35;
+
+    const dx = tx - pet.sprite.x;
+    const dy = ty - pet.sprite.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > 8) {
+      const speed = 100 * delta / 1000;
+      pet.sprite.x += dx / dist * Math.min(speed, dist);
+      pet.sprite.y += dy / dist * Math.min(speed, dist);
+    }
+
+    pet.label.setPosition(
+      pet.sprite.x,
+      pet.sprite.y - 20
+    );
+
+    let enemy = null;
+    let closest = 120;
+
+    this.mobs.forEach(mob => {
+      if (!mob.sprite.active) return;
+
+      const d = Phaser.Math.Distance.Between(
+        pet.sprite.x,
+        pet.sprite.y,
+        mob.sprite.x,
+        mob.sprite.y
+      );
+
+      if (d < closest) {
+        closest = d;
+        enemy = mob;
+      }
+    });
+
+    if (enemy && time >= pet.nextAttack) {
+      pet.nextAttack = time + 1000;
+      this.damageMob(enemy, pet.atk);
+    }
+  });
+};
+
+// Guardar las bestias
+const _v7Save = WorldScene.prototype.saveGame;
+
+WorldScene.prototype.saveGame = function() {
+  if (saveData.class === "summoner" && this.pets) {
+    saveData.tamedPets = this.pets.slice(0, 3).map(p => ({
+      name: p.name,
+      type: p.type,
+      color: p.color,
+      hp: p.hp,
+      maxHp: p.maxHp,
+      atk: p.atk
+    }));
+  }
+
+  _v7Save.call(this);
+};
+
+console.log("Aetheria Realms V7 Domador cargado");
+
+// ===== FIN PARCHE V7 ====
+  // ======================================================
+// AETHERIA REALMS v8
+// BLOQUE 1: BASE Y PROTECCIÓN DE PARTIDAS
+// ======================================================
+
+(function () {
+  "use strict";
+
+  // Evitar que el parche se ejecute dos veces.
+  if (window.__AETHERIA_V8_BASE__) return;
+  window.__AETHERIA_V8_BASE__ = true;
+
+  const VERSION_V8 = 8;
+  const SAVE_KEY_V8 = "aetheria_save";
+
+  // ------------------------------------------------------
+  // 1. IDENTIDAD OFICIAL DE LAS CLASES
+  // ------------------------------------------------------
+
+  if (typeof CLASSES !== "undefined" && CLASSES.summoner) {
+    CLASSES.summoner.name = "Domador";
+    CLASSES.summoner.icon = "🐾";
+  }
+
+  // ------------------------------------------------------
+  // 2. CONFIGURACIÓN GENERAL DEL JUEGO
+  // ------------------------------------------------------
+
+  window.AETHERIA_V8 = {
+    version: VERSION_V8,
+    saveKey: SAVE_KEY_V8,
+
+    maxPets: 3,
+
+    combat: {
+      criticalChance: 0.08,
+      criticalMultiplier: 1.6,
+      dodgeChance: 0.05,
+      blockChance: 0.05
+    },
+
+    monsters: {
+      detectionRange: 170,
+      abandonRange: 260,
+      meleeRange: 34,
+      attackCooldown: 1100
+    },
+
+    progression: {
+      maxLevel: 100,
+      bonusHpPerLevel: 20
+    },
+
+    initialized: true
+  };
+
+  // ------------------------------------------------------
+  // 3. REPARAR DATOS SIN BORRAR PROGRESO
+  // ------------------------------------------------------
+
+  function repairV8Save(data) {
+    if (!data || typeof data !== "object") {
+      data = {};
+    }
+
+    // No cambiar la clase elegida si es válida.
+    if (!CLASSES[data.class]) {
+      data.class = "guardian";
+    }
+
+    if (typeof data.name !== "string") {
+      data.name = "";
+    }
+
+    if (!Number.isFinite(data.level) || data.level < 1) {
+      data.level = 1;
+    }
+
+    if (!Number.isFinite(data.xp) || data.xp < 0) {
+      data.xp = 0;
+    }
+
+    if (!Number.isFinite(data.hp)) {
+      data.hp = CLASSES[data.class].hp;
+    }
+
+    if (!Number.isFinite(data.maxHp)) {
+      data.maxHp = CLASSES[data.class].hp;
+    }
+
+    if (!Number.isFinite(data.baseMaxHp)) {
+      data.baseMaxHp = CLASSES[data.class].hp;
+    }
+
+    if (!Number.isFinite(data.atkBonus)) {
+      data.atkBonus = 0;
+    }
+
+    if (!Number.isFinite(data.hpBonus)) {
+      data.hpBonus = 0;
+    }
+
+    if (!Number.isFinite(data.x)) data.x = 25;
+    if (!Number.isFinite(data.y)) data.y = 20;
+
+    if (typeof data.zone !== "string") {
+      data.zone = "village";
+    }
+
+    if (!Number.isFinite(data.branch)) {
+      data.branch = 0;
+    }
+
+    // Monedas: conservar las cantidades existentes.
+    if (!data.coins || typeof data.coins !== "object") {
+      data.coins = {};
+    }
+
+    ["copper", "silver", "gold", "crystal", "essence"]
+      .forEach(key => {
+        if (!Number.isFinite(data.coins[key])) {
+          data.coins[key] = 0;
+        }
+      });
+
+    // Inventario: conservar todos los objetos existentes.
+    if (!Array.isArray(data.inventory)) {
+      data.inventory = new Array(64).fill(null);
+    } else if (data.inventory.length < 64) {
+      while (data.inventory.length < 64) {
+        data.inventory.push(null);
+      }
+    }
+
+    // Equipamiento.
+    if (!data.equipped || typeof data.equipped !== "object") {
+      data.equipped = {};
+    }
+
+    ["weapon", "offhand", "armor"].forEach(key => {
+      if (!(key in data.equipped)) {
+        data.equipped[key] = null;
+      }
+    });
+
+    // Habilidades y niveles.
+    if (!data.skills || typeof data.skills !== "object") {
+      data.skills = {};
+    }
+
+    const skillDefaults = {
+      atk: 0,
+      atkLv: 1,
+      def: 0,
+      defLv: 1,
+      main: 0,
+      mainLv: 1
+    };
+
+    Object.keys(skillDefaults).forEach(key => {
+      if (!Number.isFinite(data.skills[key])) {
+        data.skills[key] = skillDefaults[key];
+      }
+    });
+
+    // Datos del Domador.
+    if (!Array.isArray(data.tamedPets)) {
+      data.tamedPets = [];
+    }
+
+    // Datos del Nigromante.
+    if (!data.souls || typeof data.souls !== "object") {
+      data.souls = {};
+    }
+
+    if (typeof data.permanentSoul !== "string") {
+      data.permanentSoul = "skeleton";
+    }
+
+    if (typeof data.petFainted !== "boolean") {
+      data.petFainted = false;
+    }
+
+    // Nuevos datos de progresión.
+    if (!data.v8Progress || typeof data.v8Progress !== "object") {
+      data.v8Progress = {};
+    }
+
+    if (!Number.isFinite(data.v8Progress.totalKills)) {
+      data.v8Progress.totalKills = 0;
+    }
+
+    if (!Number.isFinite(data.v8Progress.totalDeaths)) {
+      data.v8Progress.totalDeaths = 0;
+    }
+
+    if (!Number.isFinite(data.v8Progress.monstersDefeated)) {
+      data.v8Progress.monstersDefeated = 0;
+    }
+
+    data.aetheriaVersion = VERSION_V8;
+
+    return data;
+  }
+
+  // ------------------------------------------------------
+  // 4. REVISAR LA PARTIDA GUARDADA
+  // ------------------------------------------------------
+
+  function repairStoredSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY_V8);
+
+      if (!raw) return;
+
+      const previousData = JSON.parse(raw);
+      const repairedData = repairV8Save(previousData);
+
+      localStorage.setItem(
+        SAVE_KEY_V8,
+        JSON.stringify(repairedData)
+      );
+
+    } catch (error) {
+      console.warn(
+        "[Aetheria v8] No se pudo reparar la copia guardada:",
+        error
+      );
     }
   }
-  _oldUseSkillV6.call(this);
-};
-// ===== FIN PARCHE v6 =====
+
+  // ------------------------------------------------------
+  // 5. PROTEGER LA CARGA DE PARTIDAS
+  // ------------------------------------------------------
+
+  if (typeof startGame === "function") {
+    const originalStartGameV8 = startGame;
+
+    window.startGame = function () {
+      originalStartGameV8();
+
+      try {
+        if (typeof saveData !== "undefined") {
+          saveData = repairV8Save(saveData);
+
+          localStorage.setItem(
+            SAVE_KEY_V8,
+            JSON.stringify(saveData)
+          );
+        }
+      } catch (error) {
+        console.warn(
+          "[Aetheria v8] Error al proteger la partida:",
+          error
+        );
+      }
+    };
+  }
+
+  // Reparar la copia existente sin iniciar una partida nueva.
+  repairStoredSave();
+
+  console.log(
+    "AETHERIA REALMS v8: base y protección activadas."
+  );
+
+})();
+  // ======================================================
+// AETHERIA REALMS v8
+// BLOQUE 2: BALANCE DE LAS OCHO CLASES
+// ======================================================
+
+(function () {
+  "use strict";
+
+  if (window.__AETHERIA_V8_CLASSES__) return;
+  window.__AETHERIA_V8_CLASSES__ = true;
+
+  // Ajustes equilibrados para cada estilo de combate.
+  const balance = {
+    guardian: {
+      hp: 165,
+      atk: 13,
+      range: 80,
+      skillDmg: 34,
+      skillRange: 100,
+      skillCd: 4,
+      role: "Tanque y protector"
+    },
+
+    stalker: {
+      hp: 100,
+      atk: 19,
+      range: 90,
+      skillDmg: 40,
+      skillRange: 105,
+      skillCd: 4,
+      role: "Combate físico y precisión"
+    },
+
+    rogue: {
+      hp: 90,
+      atk: 16,
+      range: 145,
+      skillDmg: 34,
+      skillRange: 165,
+      skillCd: 4,
+      role: "Ataque a distancia y movilidad"
+    },
+
+    mage: {
+      hp: 82,
+      atk: 13,
+      range: 140,
+      skillDmg: 42,
+      skillRange: 160,
+      skillCd: 4,
+      role: "Daño mágico elemental"
+    },
+
+    arcanist: {
+      hp: 88,
+      atk: 12,
+      range: 135,
+      skillDmg: 39,
+      skillRange: 155,
+      skillCd: 4,
+      role: "Control y magia arcana"
+    },
+
+    healer: {
+      hp: 115,
+      atk: 10,
+      range: 85,
+      skillDmg: 0,
+      skillRange: 0,
+      skillCd: 5,
+      role: "Curación y apoyo"
+    },
+
+    summoner: {
+      hp: 100,
+      atk: 13,
+      range: 135,
+      skillDmg: 32,
+      skillRange: 160,
+      skillCd: 4,
+      role: "Domador de bestias"
+    },
+
+    necromancer: {
+      hp: 95,
+      atk: 15,
+      range: 140,
+      skillDmg: 35,
+      skillRange: 165,
+      skillCd: 4,
+      role: "Invocación y magia oscura"
+    }
+  };
+
+  // Aplicar estadísticas sin modificar las partidas.
+  Object.keys(balance).forEach(function (classId) {
+    const current = CLASSES[classId];
+    const changes = balance[classId];
+
+    if (!current) return;
+
+    current.hp = changes.hp;
+    current.atk = changes.atk;
+    current.range = changes.range;
+    current.skillDmg = changes.skillDmg;
+    current.skillRange = changes.skillRange;
+    current.skillCd = changes.skillCd;
+    current.role = changes.role;
+  });
+
+  // Nombre e identidad oficial del Domador.
+  CLASSES.summoner.name = "Domador";
+  CLASSES.summoner.icon = "🐾";
+
+  // Mantener las ocho clases disponibles.
+  window.AETHERIA_V8.classBalance = true;
+
+  console.log(
+    "AETHERIA v8: estadísticas de las ocho clases actualizadas."
+  );
+})();
+  // ======================================================
+// AETHERIA REALMS v8
+// BLOQUE 3: COMBATE Y GOLPES CRÍTICOS
+// ======================================================
+
+(function () {
+  "use strict";
+
+  if (window.__AETHERIA_V8_COMBAT__) return;
+  window.__AETHERIA_V8_COMBAT__ = true;
+
+  const V8 = window.AETHERIA_V8;
+
+  // ------------------------------------------------------
+  // 1. CONFIGURACIÓN DE GOLPES CRÍTICOS
+  // ------------------------------------------------------
+
+  const CRITICAL = {
+    chance: 0.08,
+    multiplier: 1.6
+  };
+
+  // ------------------------------------------------------
+  // 2. BONIFICACIONES SEGÚN LA CLASE
+  // ------------------------------------------------------
+
+  const CLASS_EFFECTS = {
+    guardian: {
+      criticalChance: 0.04,
+      criticalMultiplier: 1.4
+    },
+
+    stalker: {
+      criticalChance: 0.14,
+      criticalMultiplier: 1.8
+    },
+
+    rogue: {
+      criticalChance: 0.12,
+      criticalMultiplier: 1.7
+    },
+
+    mage: {
+      criticalChance: 0.08,
+      criticalMultiplier: 1.7
+    },
+
+    arcanist: {
+      criticalChance: 0.09,
+      criticalMultiplier: 1.65
+    },
+
+    healer: {
+      criticalChance: 0.05,
+      criticalMultiplier: 1.4
+    },
+
+    summoner: {
+      criticalChance: 0.08,
+      criticalMultiplier: 1.6
+    },
+
+    necromancer: {
+      criticalChance: 0.10,
+      criticalMultiplier: 1.7
+    }
+  };
+
+  // ------------------------------------------------------
+  // 3. SISTEMA DE CRÍTICOS
+  // ------------------------------------------------------
+
+  function calculateCriticalDamage(damage, classId) {
+    const effect = CLASS_EFFECTS[classId] ||
+      CLASS_EFFECTS.guardian;
+
+    const chance = Math.min(
+      0.35,
+      CRITICAL.chance + effect.criticalChance
+    );
+
+    const critical = Math.random() < chance;
+
+    if (!critical) {
+      return {
+        damage: damage,
+        critical: false
+      };
+    }
+
+    return {
+      damage: Math.round(
+        damage * effect.criticalMultiplier
+      ),
+      critical: true
+    };
+  }
+
+  // ------------------------------------------------------
+  // 4. INTEGRACIÓN CON EL COMBATE REAL
+  // ------------------------------------------------------
+
+  const originalDamageV8 = WorldScene.prototype.damageMob;
+
+  WorldScene.prototype.damageMob = function (mob, damage) {
+    if (!mob || !mob.sprite || !mob.sprite.active) return;
+
+    if (mob.hp <= 0) return;
+
+    const classId = saveData.class || "guardian";
+
+    const result = calculateCriticalDamage(
+      Math.max(1, Number(damage) || 1),
+      classId
+    );
+
+    if (result.critical) {
+      this.showToast(
+        "💥 ¡GOLPE CRÍTICO! -" + result.damage
+      );
+    }
+
+    originalDamageV8.call(
+      this,
+      mob,
+      result.damage
+    );
+  };
+
+  // ------------------------------------------------------
+  // 5. INFORMACIÓN DEL SISTEMA DE COMBATE
+  // ------------------------------------------------------
+
+  V8.criticalSystem = {
+    enabled: true,
+    chance: CRITICAL.chance,
+    multiplier: CRITICAL.multiplier,
+    classes: CLASS_EFFECTS
+  };
+
+  // ------------------------------------------------------
+  // 6. REGISTRO DE ACTIVACIÓN
+  // ------------------------------------------------------
+
+  console.log(
+    "AETHERIA v8: sistema de golpes críticos activado."
+  );
+
+})();
+  // ======================================================
+// AETHERIA REALMS v8
+// BLOQUE 4: INTELIGENCIA ARTIFICIAL DE MONSTRUOS
+// ======================================================
+
+(function () {
+  "use strict";
+
+  if (window.__AETHERIA_V8_MONSTER_AI__) return;
+  window.__AETHERIA_V8_MONSTER_AI__ = true;
+
+  const CONFIG = {
+    detection: 185,
+    abandon: 260,
+    stopDistance: 30,
+    speedMultiplier: 1.12
+  };
+
+  // Diferentes personalidades para los monstruos.
+  const PERSONALITIES = {
+    rat_small: {
+      speed: 1.15,
+      detection: 150
+    },
+
+    slime_small: {
+      speed: 0.75,
+      detection: 130
+    },
+
+    bat_small: {
+      speed: 1.35,
+      detection: 190
+    },
+
+    rat_giant: {
+      speed: 1.10,
+      detection: 180
+    },
+
+    spider: {
+      speed: 1.30,
+      detection: 195
+    },
+
+    skeleton: {
+      speed: 0.95,
+      detection: 175
+    },
+
+    dark_slime: {
+      speed: 0.85,
+      detection: 200
+    }
+  };
+
+  // Guardar la actualización anterior.
+  const previousUpdateV8 = WorldScene.prototype.update;
+
+  WorldScene.prototype.update = function (time, delta) {
+
+    // Mantener todos los sistemas anteriores.
+    previousUpdateV8.call(this, time, delta);
+
+    if (!this.player || !this.mobs) return;
+
+    const safe = this.isInSafeZone();
+
+    this.mobs.forEach(mob => {
+
+      if (!mob || !mob.sprite || !mob.sprite.active) return;
+
+      const sprite = mob.sprite;
+
+      if (!sprite.body) return;
+
+      const distance = Phaser.Math.Distance.Between(
+        this.player.x,
+        this.player.y,
+        sprite.x,
+        sprite.y
+      );
+
+      const personality =
+        PERSONALITIES[mob.type] ||
+        { speed: 1, detection: CONFIG.detection };
+
+      // ------------------------------------------------
+      // 1. ZONAS SEGURAS
+      // ------------------------------------------------
+
+      if (safe) {
+        mob._v8Aggro = false;
+        sprite.body.setVelocity(0, 0);
+        return;
+      }
+
+      // ------------------------------------------------
+      // 2. DETECCIÓN DEL JUGADOR
+      // ------------------------------------------------
+
+      if (distance <= personality.detection) {
+        mob._v8Aggro = true;
+      }
+
+      // ------------------------------------------------
+      // 3. ABANDONAR PERSECUCIÓN
+      // ------------------------------------------------
+
+      if (distance >= CONFIG.abandon) {
+        mob._v8Aggro = false;
+      }
+
+      if (!mob._v8Aggro) {
+        sprite.body.setVelocity(0, 0);
+        return;
+      }
+
+      // ------------------------------------------------
+      // 4. PERSECUCIÓN INTELIGENTE
+      // ------------------------------------------------
+
+      if (distance > CONFIG.stopDistance) {
+
+        const angle = Math.atan2(
+          this.player.y - sprite.y,
+          this.player.x - sprite.x
+        );
+
+        const speed =
+          mob.data.speed *
+          personality.speed *
+          CONFIG.speedMultiplier;
+
+        const velocityX = Math.cos(angle) * speed;
+        const velocityY = Math.sin(angle) * speed;
+
+        sprite.body.setVelocity(
+          velocityX,
+          velocityY
+        );
+
+      } else {
+
+        sprite.body.setVelocity(0, 0);
+
+      }
+
+    });
+  };
+
+  // ----------------------------------------------------
+  // 5. REGISTRO DEL SISTEMA
+  // ----------------------------------------------------
+
+  window.AETHERIA_V8.monsterAI = {
+    enabled: true,
+    detectionRange: CONFIG.detection,
+    abandonRange: CONFIG.abandon,
+    personalities: PERSONALITIES
+  };
+
+  console.log(
+    "AETHERIA v8: inteligencia artificial de monstruos activada."
+  );
+
+})();
+  // ======================================================
+// AETHERIA REALMS v8
+// BLOQUE 5: DOMADOR Y ENTRENAMIENTO DE MASCOTAS
+// ======================================================
+
+(function () {
+  "use strict";
+
+  if (window.__AETHERIA_V8_PETS__) return;
+  window.__AETHERIA_V8_PETS__ = true;
+
+  // ------------------------------------------------------
+  // 1. CONFIGURACIÓN
+  // ------------------------------------------------------
+
+  const PET_CONFIG = {
+    maxPets: 3,
+    maxLevel: 10,
+    baseXp: 5,
+    attackBonusPerLevel: 0.08
+  };
+
+  saveData.tamedPets = Array.isArray(saveData.tamedPets)
+    ? saveData.tamedPets
+    : [];
+
+  // ------------------------------------------------------
+  // 2. PREPARAR DATOS DE ENTRENAMIENTO
+  // ------------------------------------------------------
+
+  function preparePetData(pet) {
+    if (!pet || typeof pet !== "object") return pet;
+
+    if (!Number.isFinite(pet.bondLevel)) {
+      pet.bondLevel = 1;
+    }
+
+    if (!Number.isFinite(pet.bondXp)) {
+      pet.bondXp = 0;
+    }
+
+    pet.bondLevel = Math.max(
+      1,
+      Math.min(PET_CONFIG.maxLevel, pet.bondLevel)
+    );
+
+    return pet;
+  }
+
+  saveData.tamedPets.forEach(preparePetData);
+
+  // ------------------------------------------------------
+  // 3. INTEGRAR CON LAS MASCOTAS EXISTENTES
+  // ------------------------------------------------------
+
+  const previousSpawnPetV8 = WorldScene.prototype.spawnPet;
+
+  WorldScene.prototype.spawnPet = function (petData) {
+    if (!petData) return;
+
+    preparePetData(petData);
+
+    previousSpawnPetV8.call(this, petData);
+
+    if (!this.pets || !this.pets.length) return;
+
+    const pet = this.pets[this.pets.length - 1];
+
+    pet.bondLevel = petData.bondLevel;
+    pet.bondXp = petData.bondXp;
+
+    pet._v8BaseAtk = pet.atk;
+
+    pet.atk = Math.max(
+      2,
+      Math.round(
+        pet._v8BaseAtk *
+        (1 + (pet.bondLevel - 1) *
+        PET_CONFIG.attackBonusPerLevel)
+      )
+    );
+  };
+
+  // ------------------------------------------------------
+  // 4. EXPERIENCIA DE LAS MASCOTAS
+  // ------------------------------------------------------
+
+  function trainPet(petData) {
+    preparePetData(petData);
+
+    if (petData.bondLevel >= PET_CONFIG.maxLevel) {
+      return false;
+    }
+
+    petData.bondXp += PET_CONFIG.baseXp;
+
+    const requiredXp = 20 + (
+      (petData.bondLevel - 1) * 15
+    );
+
+    if (petData.bondXp < requiredXp) {
+      return false;
+    }
+
+    petData.bondXp -= requiredXp;
+    petData.bondLevel++;
+
+    return true;
+  }
+
+  // ------------------------------------------------------
+  // 5. RECOMPENSAR A LAS BESTIAS AL DERROTAR MONSTRUOS
+  // ------------------------------------------------------
+
+  const previousKillMobV8 = WorldScene.prototype.killMob;
+
+  WorldScene.prototype.killMob = function (mob) {
+
+    if (
+      saveData.class === "summoner" &&
+      mob &&
+      !mob._v8PetTrainingRewarded
+    ) {
+      mob._v8PetTrainingRewarded = true;
+
+      const pets = Array.isArray(saveData.tamedPets)
+        ? saveData.tamedPets
+        : [];
+
+      let leveledUp = false;
+
+      pets.forEach(function (petData) {
+        if (trainPet(petData)) {
+          leveledUp = true;
+        }
+      });
+
+      if (leveledUp) {
+        this.showToast("🐾 ¡Una de tus bestias ha subido de nivel!");
+      }
+
+      // Actualizar el ataque de las mascotas activas.
+      if (this.pets) {
+        this.pets.forEach(function (pet, index) {
+          const data = pets[index];
+
+          if (!data) return;
+
+          preparePetData(data);
+
+          const baseAtk = pet._v8BaseAtk || pet.atk;
+
+          pet.bondLevel = data.bondLevel;
+          pet.bondXp = data.bondXp;
+
+          pet.atk = Math.max(
+            2,
+            Math.round(
+              baseAtk *
+              (1 + (data.bondLevel - 1) *
+              PET_CONFIG.attackBonusPerLevel)
+            )
+          );
+
+          pet._v8BaseAtk = baseAtk;
+        });
+      }
+
+      if (typeof this.saveGame === "function") {
+        this.saveGame();
+      }
+    }
+
+    previousKillMobV8.call(this, mob);
+  };
+
+  // ------------------------------------------------------
+  // 6. INFORMACIÓN DEL ENTRENAMIENTO
+  // ------------------------------------------------------
+
+  window.AETHERIA_V8.petTraining = {
+    enabled: true,
+    maxLevel: PET_CONFIG.maxLevel,
+    attackBonusPerLevel: PET_CONFIG.attackBonusPerLevel,
+    maxPets: PET_CONFIG.maxPets
+  };
+
+  console.log(
+    "AETHERIA v8: entrenamiento de mascotas activado."
+  );
+
+})();
+  // ======================================================
+// AETHERIA REALMS v8
+// BLOQUE 6: EVOLUCIÓN DEL NIGROMANTE
+// ======================================================
+
+(function () {
+  "use strict";
+
+  if (window.__AETHERIA_V8_NECRO__) return;
+  window.__AETHERIA_V8_NECRO__ = true;
+
+  const MAX_RANK = 10;
+  const XP_PER_KILL = 5;
+
+  // Preparar progreso sin borrar las almas existentes.
+  saveData.necroProgress =
+    saveData.necroProgress || {
+      xp: 0,
+      rank: 1
+    };
+
+  const progress = saveData.necroProgress;
+
+  if (!Number.isFinite(progress.xp)) progress.xp = 0;
+  if (!Number.isFinite(progress.rank)) progress.rank = 1;
+
+  progress.rank = Math.max(
+    1,
+    Math.min(MAX_RANK, progress.rank)
+  );
+
+  // ------------------------------------------------------
+  // 1. MEJORAR LAS INVOCACIONES
+  // ------------------------------------------------------
+
+  const oldSpawnMinionV8 = WorldScene.prototype.spawnMinion;
+
+  WorldScene.prototype.spawnMinion = function (type, permanent) {
+
+    oldSpawnMinionV8.call(this, type, permanent);
+
+    if (!this.minions || !this.minions.length) return;
+
+    const minion = this.minions[this.minions.length - 1];
+
+    if (!minion || minion.type !== type) return;
+
+    minion._v8BaseAtk = minion.atk;
+
+    minion.atk = Math.max(
+      2,
+      Math.round(
+        minion._v8BaseAtk *
+        (1 + (progress.rank - 1) * 0.08)
+      )
+    );
+
+    minion._v8Rank = progress.rank;
+  };
+
+  // ------------------------------------------------------
+  // 2. EXPERIENCIA DEL NIGROMANTE
+  // ------------------------------------------------------
+
+  function awardNecroExperience(scene) {
+
+    progress.xp += XP_PER_KILL;
+
+    const required = 50 + (
+      (progress.rank - 1) * 35
+    );
+
+    if (
+      progress.xp >= required &&
+      progress.rank < MAX_RANK
+    ) {
+      progress.xp -= required;
+      progress.rank++;
+
+      // Mejorar las invocaciones que ya están activas.
+      if (scene.minions) {
+        scene.minions.forEach(function (minion) {
+
+          if (!minion || !minion.sprite) return;
+
+          const base = minion._v8BaseAtk || minion.atk;
+
+          minion._v8BaseAtk = base;
+
+          minion.atk = Math.max(
+            2,
+            Math.round(
+              base *
+              (1 + (progress.rank - 1) * 0.08)
+            )
+          );
+
+          minion._v8Rank = progress.rank;
+        });
+      }
+
+      scene.showToast(
+        "💀 ¡Tus poderes oscuros aumentaron! Rango " +
+        progress.rank
+      );
+
+      if (scene.saveGame) scene.saveGame();
+    }
+  }
+
+  // ------------------------------------------------------
+  // 3. RECOMPENSAS POR DERROTAR MONSTRUOS
+  // ------------------------------------------------------
+
+  const oldKillMobNecroV8 = WorldScene.prototype.killMob;
+
+  WorldScene.prototype.killMob = function (mob) {
+
+    const isNecromancer =
+      saveData.class === "necromancer";
+
+    oldKillMobNecroV8.call(this, mob);
+
+    if (
+      isNecromancer &&
+      mob &&
+      !mob._v8NecroRewarded
+    ) {
+      mob._v8NecroRewarded = true;
+
+      awardNecroExperience(this);
+    }
+  };
+
+  // ------------------------------------------------------
+  // 4. INFORMACIÓN DEL SISTEMA
+  // ------------------------------------------------------
+
+  window.AETHERIA_V8.necromancer = {
+    enabled: true,
+    maxRank: MAX_RANK,
+    xpPerKill: XP_PER_KILL,
+    attackBonusPerRank: 0.08
+  };
+
+  console.log(
+    "AETHERIA v8: evolución del Nigromante activada."
+  );
+
+})();
+  
+// ===== PARCHE v8 - BLOQUE 7: PROGRESION Y RECOMPENSAS =====
+(function () {
+  if (window.__AETHERIA_V8_PROGRESS__) return;
+  window.__AETHERIA_V8_PROGRESS__ = true;
+
+  saveData.v8Progress = saveData.v8Progress || {};
+  saveData.v8Progress.levelRewards =
+    saveData.v8Progress.levelRewards || {};
+
+  const oldKillMobV8Progress = WorldScene.prototype.killMob;
+
+  WorldScene.prototype.killMob = function (mob) {
+    const previousLevel = this.playerLevel || saveData.level || 1;
+
+    // Mantener la experiencia y subida de nivel originales.
+    oldKillMobV8Progress.call(this, mob);
+
+    const currentLevel = this.playerLevel || previousLevel;
+
+    if (currentLevel <= previousLevel) return;
+
+    // Recompensas especiales cada cinco niveles.
+    for (
+      let milestone = 5;
+      milestone <= currentLevel;
+      milestone += 5
+    ) {
+      const rewardKey = "level_" + milestone;
+
+      if (saveData.v8Progress.levelRewards[rewardKey]) continue;
+
+      // Marcar antes de entregar para evitar duplicados.
+      saveData.v8Progress.levelRewards[rewardKey] = true;
+
+      const copperReward = 50 + milestone * 10;
+      const silverReward = Math.floor(milestone / 10);
+
+      saveData.coins = saveData.coins || {
+        copper: 0,
+        silver: 0,
+        gold: 0,
+        crystal: 0,
+        essence: 0
+      };
+
+      saveData.coins.copper =
+        (saveData.coins.copper || 0) + copperReward;
+
+      if (silverReward > 0) {
+        saveData.coins.silver =
+          (saveData.coins.silver || 0) + silverReward;
+      }
+
+      if (typeof normalizeCoins === "function") {
+        normalizeCoins();
+      }
+
+      this.showToast(
+        "🏆 ¡Recompensa de nivel " + milestone +
+        "! +" + copperReward + " cobre" +
+        (silverReward > 0 ? " y +" + silverReward + " plata" : "")
+      );
+    }
+
+    if (this.updateCoinsHUD) this.updateCoinsHUD();
+    if (this.saveGame) this.saveGame();
+  };
+
+  window.AETHERIA_V8 = window.AETHERIA_V8 || {};
+  window.AETHERIA_V8.progression = true;
+
+  console.log("AETHERIA v8: progresión y recompensas activadas.");
+})();
+ // ===== FIN BLOQUE 7 =====
+
+ // ===== PARCHE v8 - BLOQUE 8: EQUIPO Y MEJORAS =====
+(function () {
+  if (window.__AETHERIA_V8_EQUIPMENT__) return;
+  window.__AETHERIA_V8_EQUIPMENT__ = true;
+
+  const slots = ["weapon", "offhand", "armor"];
+
+  // Preparar los objetos equipados para las mejoras.
+  slots.forEach(slot => {
+    const item = saveData.equipped && saveData.equipped[slot];
+    if (item) {
+      item.v8Enhance = Math.max(0, Number(item.v8Enhance) || 0);
+    }
+  });
+
+  // Calcular las bonificaciones de las mejoras.
+  const oldRecalcStatsV8 = recalcStats;
+
+  recalcStats = function () {
+    oldRecalcStatsV8();
+
+    const eq = saveData.equipped || {};
+
+    if (eq.weapon) {
+      saveData.baseAtk += (eq.weapon.v8Enhance || 0) * 2;
+    }
+
+    if (eq.armor) {
+      saveData.maxHp += (eq.armor.v8Enhance || 0) * 10;
+    }
+
+    if (eq.offhand) {
+      saveData.maxHp += (eq.offhand.v8Enhance || 0) * 4;
+    }
+  };
+
+  // Mejorar una pieza de equipo.
+  WorldScene.prototype.enhanceEquipmentV8 = function (slot) {
+    if (!slots.includes(slot)) return;
+
+    const item = saveData.equipped[slot];
+
+    if (!item) {
+      this.showToast("❌ No tienes equipo en esa ranura.");
+      return;
+    }
+
+    const level = Math.max(0, Number(item.v8Enhance) || 0);
+
+    if (level >= 5) {
+      this.showToast("🌟 ¡Este equipo ya alcanzó +5!");
+      return;
+    }
+
+    const cost = 20 + level * 30;
+
+    if (saveData.coins.copper < cost) {
+      this.showToast("❌ Necesitas " + cost + " de cobre.");
+      return;
+    }
+
+    saveData.coins.copper -= cost;
+    item.v8Enhance = level + 1;
+
+    normalizeCoins();
+    recalcStats();
+
+    this.playerMaxHp = saveData.maxHp;
+    this.playerHp = Math.min(this.playerHp, this.playerMaxHp);
+
+    this.showToast(
+      "✨ " + item.name + " mejorado a +" + item.v8Enhance
+    );
+
+    this.updateHUD();
+    this.updateCoinsHUD();
+    this.renderInvTab("equip");
+    this.saveGame();
+  };
+
+  // Mostrar mejoras en la pestaña de equipo.
+  const oldRenderEquipV8 = WorldScene.prototype.renderInvTab;
+
+  WorldScene.prototype.renderInvTab = function (tab) {
+    oldRenderEquipV8.call(this, tab);
+
+    if (tab !== "equip") return;
+
+    const container = document.getElementById("inv-content");
+    if (!container) return;
+
+    const eq = saveData.equipped || {};
+
+    const labels = {
+      weapon: "⚔️ Mejorar arma",
+      offhand: "🛡️ Mejorar equipo secundario",
+      armor: "👕 Mejorar armadura"
+    };
+
+    slots.forEach(slot => {
+      const item = eq[slot];
+      if (!item) return;
+
+      const level = item.v8Enhance || 0;
+      const cost = 20 + level * 30;
+
+      const button = document.createElement("button");
+      button.className = "branch-btn";
+      button.style.width = "100%";
+      button.style.marginTop = "6px";
+
+      button.textContent =
+        labels[slot] + " +" + level +
+        (level >= 5 ? " (MÁXIMO)" : " · " + cost + " cobre");
+
+      button.disabled = level >= 5;
+
+      button.onclick = () => {
+        this.enhanceEquipmentV8(slot);
+      };
+
+      container.appendChild(button);
+    });
+  };
+
+  // Recalcular estadísticas al activar el bloque.
+  recalcStats();
+
+  if (typeof currentScene !== "undefined" && currentScene) {
+    currentScene.playerMaxHp = saveData.maxHp;
+    currentScene.playerHp = Math.min(
+      currentScene.playerHp,
+      currentScene.playerMaxHp
+    );
+  }
+
+  window.AETHERIA_V8 = window.AETHERIA_V8 || {};
+  window.AETHERIA_V8.equipment = true;
+
+  console.log("AETHERIA v8: mejoras de equipo activadas.");
+})();
+ // ===== FIN BLOQUE 8 =====
+
+// ===== AETHERIA REALMS v8: BLOQUE 9 =====
+// JEFE ESPECIAL: SLIME OSCURO ANCESTRAL
+
+(function () {
+  if (window.__AETHERIA_V8_BOSS__) return;
+  window.__AETHERIA_V8_BOSS__ = true;
+
+  if (!window.AETHERIA_V8) window.AETHERIA_V8 = {};
+
+  if (!saveData.v8Progress) saveData.v8Progress = {};
+
+  saveData.v8Progress.undergroundKills =
+    saveData.v8Progress.undergroundKills || 0;
+
+  saveData.v8Progress.bossesDefeated =
+    saveData.v8Progress.bossesDefeated || 0;
+
+  // Crear al jefe utilizando el monstruo original
+  // para conservar sus gráficos y colisiones.
+  WorldScene.prototype.spawnBossV8 = function () {
+    if (!this.player || !this.isUnderground) return null;
+
+    const alreadyExists = (this.mobs || []).some(
+      mob => mob.isV8Boss
+    );
+
+    if (alreadyExists) return null;
+
+    const x = Phaser.Math.Clamp(
+      this.player.x + TILE * 6,
+      TILE * 3,
+      MAP_W * TILE - TILE * 3
+    );
+
+    const y = Phaser.Math.Clamp(
+      this.player.y,
+      TILE * 3,
+      MAP_H * TILE - TILE * 3
+    );
+
+    const boss = this.createMob("dark_slime", x, y);
+
+    if (!boss) return null;
+
+    boss.isV8Boss = true;
+
+    // Estadísticas especiales del jefe.
+    boss.data = {
+      ...boss.data,
+      name: "Slime Oscuro Ancestral",
+      hp: 1200,
+      atk: 34,
+      speed: 52,
+      xp: 2400,
+      drops: {
+        copper: [80, 140],
+        silver: [3, 7],
+        gold: [1, 3]
+      }
+    };
+
+    boss.hp = 1200;
+    boss.maxHp = 1200;
+
+    // Apariencia mejorada.
+    boss.sprite.setScale(1.8);
+
+    if (boss.sprite.setTint) {
+      boss.sprite.setTint(0xffb347);
+    }
+
+    boss.hpTag.setText("👑 ANCESTRAL: 1200");
+
+    if (boss.barBg) {
+      boss.barBg.width = 58;
+      boss.barBg.setPosition(boss.sprite.x, boss.sprite.y - 30);
+    }
+
+    if (boss.barFill) {
+      boss.barFill.width = 58;
+      boss.barFill.setPosition(boss.sprite.x - 29, boss.sprite.y - 30);
+    }
+
+    this.showToast("👑 ¡HA APARECIDO EL SLIME ANCESTRAL!");
+
+    if (this.saveGame) this.saveGame();
+
+    return boss;
+  };
+
+  // Contabilizar monstruos derrotados y recompensar al vencer al jefe.
+  const oldKillBossV8 = WorldScene.prototype.killMob;
+
+  WorldScene.prototype.killMob = function (mob) {
+    if (!mob) return;
+
+    const wasBoss = !!mob.isV8Boss;
+
+    oldKillBossV8.call(this, mob);
+
+    if (wasBoss) {
+      saveData.v8Progress.bossesDefeated =
+        (saveData.v8Progress.bossesDefeated || 0) + 1;
+
+      saveData.v8Progress.undergroundKills = 0;
+
+      saveData.coins.copper += 100;
+
+      normalizeCoins();
+
+      this.showToast("🏆 ¡JEFE DERROTADO! +100 cobre");
+
+      if (this.updateCoinsHUD) this.updateCoinsHUD();
+      if (this.saveGame) this.saveGame();
+
+      return;
+    }
+
+    // Solo cuentan los monstruos normales del subsuelo.
+    if (this.isUnderground) {
+      saveData.v8Progress.undergroundKills =
+        (saveData.v8Progress.undergroundKills || 0) + 1;
+
+      if (saveData.v8Progress.undergroundKills >= 12) {
+        const bossExists = (this.mobs || []).some(
+          enemy => enemy.isV8Boss
+        );
+
+        if (!bossExists) {
+          saveData.v8Progress.undergroundKills = 0;
+          this.spawnBossV8();
+        }
+      }
+
+      if (this.saveGame) this.saveGame();
+    }
+  };
+
+  window.AETHERIA_V8.bosses = true;
+
+  console.log("AETHERIA v8: jefe ancestral añadido.");
+})();
+
+// ===== AETHERIA REALMS v8: BLOQUE 10 =====
+// GUARDADO, MIGRACION Y COMPATIBILIDAD
+
+(function () {
+  if (window.__AETHERIA_V8_FINAL__) return;
+  window.__AETHERIA_V8_FINAL__ = true;
+
+  if (!window.AETHERIA_V8) {
+    window.AETHERIA_V8 = {};
+  }
+
+  // Reparar datos sin borrar el progreso existente.
+  function finalizeV8Save() {
+    if (!saveData || typeof saveData !== "object") return;
+
+    saveData.aetheriaVersion = 8;
+
+    if (!saveData.coins) {
+      saveData.coins = {};
+    }
+
+    ["copper", "silver", "gold", "crystal", "essence"]
+      .forEach(key => {
+        if (!Number.isFinite(saveData.coins[key])) {
+          saveData.coins[key] = 0;
+        }
+      });
+
+    if (!Array.isArray(saveData.inventory)) {
+      saveData.inventory = new Array(64).fill(null);
+    }
+
+    while (saveData.inventory.length < 64) {
+      saveData.inventory.push(null);
+    }
+
+    if (!saveData.equipped) {
+      saveData.equipped = {
+        weapon: null,
+        offhand: null,
+        armor: null
+      };
+    }
+
+    ["weapon", "offhand", "armor"].forEach(slot => {
+      if (!(slot in saveData.equipped)) {
+        saveData.equipped[slot] = null;
+      }
+    });
+
+    if (!saveData.v8Progress) {
+      saveData.v8Progress = {};
+    }
+
+    if (!Array.isArray(saveData.tamedPets)) {
+      saveData.tamedPets = [];
+    }
+
+    if (!saveData.necroProgress) {
+      saveData.necroProgress = {
+        xp: 0,
+        rank: 1
+      };
+    }
+
+    if (typeof saveData.petFainted !== "boolean") {
+      saveData.petFainted = false;
+    }
+  }
+
+  finalizeV8Save();
+
+  // Mantener las reparaciones antes de cada guardado.
+  const previousSaveV8 = WorldScene.prototype.saveGame;
+
+  WorldScene.prototype.saveGame = function () {
+    finalizeV8Save();
+
+    if (typeof normalizeCoins === "function") {
+      normalizeCoins();
+    }
+
+    previousSaveV8.call(this);
+  };
+
+  // Comprobar que los datos guardados siguen siendo legibles.
+  window.checkAetheriaSaveV8 = function () {
+    try {
+      const stored = localStorage.getItem("aetheria_save");
+
+      if (!stored) return false;
+
+      const parsed = JSON.parse(stored);
+
+      return !!(
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.name &&
+        parsed.class
+      );
+    } catch (error) {
+      return false;
+    }
+  };
+
+  window.AETHERIA_V8.ready = true;
+
+  console.log("AETHERIA REALMS v8: parche finalizado.");
+  console.log("Versión de datos:", saveData.aetheriaVersion);
+})();
 </script>
 </body>
 </html>
