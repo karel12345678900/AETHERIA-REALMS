@@ -867,6 +867,233 @@ function startGame() {
   game = new Phaser.Game({ type:Phaser.AUTO, parent:"game", width:window.innerWidth, height:window.innerHeight, scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH}, physics:{default:"arcade",arcade:{debug:false}}, scene:[WorldScene] });
 }
 initStartScreen();
+// ===== PARCHE FASE 2.5: ALMAS, ESBIRROS Y DEBILITAR MOBS =====
+const MOB_LVL = { rat_small:2, slime_small:3, bat_small:4, rat_giant:12, spider:14, skeleton:16, dark_slime:18 };
+WorldScene.prototype._origCreate = WorldScene.prototype.create;
+WorldScene.prototype._origUpdate = WorldScene.prototype.update;
+WorldScene.prototype._origKillMob = WorldScene.prototype.killMob;
+WorldScene.prototype._origRenderInvTab = WorldScene.prototype.renderInvTab;
+
+WorldScene.prototype.create = function() {
+  saveData.souls = saveData.souls || {};
+  saveData.permanentSoul = saveData.permanentSoul || "skeleton";
+  this.minions = [];
+  this._origCreate();
+  if (saveData.class === "necromancer") {
+    this.time.delayedCall(150, () => { if (this.player) this.spawnMinion(saveData.permanentSoul, true); });
+  }
+};
+
+WorldScene.prototype.spawnMinion = function(type, isPermanent) {
+  const d = MOBS[type]; if (!d) return;
+  const x = this.player.x + (Math.random() * 40 - 20);
+  const y = this.player.y + (Math.random() * 40 - 20);
+  const s = createMobSprite(this, x, y, type);
+  this.physics.add.existing(s);
+  s.body.setSize(d.size * 1.4, d.size * 1.4);
+  s.body.setOffset(-d.size * 0.7, -d.size * 0.7);
+  this.physics.add.collider(s, this.obstacles);
+  const hpTag = this.add.text(x, y - d.size - 14, (isPermanent ? "👑 " : "") + Math.round(d.hp * 0.9), { fontSize: "8px", color: "#7fe3ff", fontStyle: "bold" }).setOrigin(0.5);
+  const minion = {
+    sprite: s, type, isPermanent: !!isPermanent,
+    hp: Math.round(d.hp * 0.9), maxHp: Math.round(d.hp * 0.9),
+    atk: Math.max(2, Math.round(d.atk * 0.9)),
+    speed: d.speed, hpTag, lastAttack: 0,
+    expiresAt: isPermanent ? Infinity : (this.time.now + 30000)
+  };
+  this.minions.push(minion);
+};
+
+WorldScene.prototype.removeMinion = function(m) {
+  if (m.sprite) m.sprite.destroy();
+  if (m.hpTag) m.hpTag.destroy();
+  this.minions = this.minions.filter(x => x !== m);
+};
+
+WorldScene.prototype.summonSoul = function(type) {
+  saveData.souls = saveData.souls || {};
+  if ((saveData.souls[type] || 0) <= 0) return;
+  const mlvl = MOB_LVL[type] || 1;
+  if (mlvl > saveData.level + 5) {
+    this.showToast("🔒 Necesitas Nv " + (mlvl - 5) + " para invocar esta alma");
+    return;
+  }
+  const maxTemp = this.playerLevel >= 30 ? 5 : this.playerLevel >= 20 ? 4 : this.playerLevel >= 10 ? 3 : 2;
+  if (this.minions.filter(m => !m.isPermanent).length >= maxTemp) {
+    this.showToast("💀 Máximo de esbirros alcanzado (" + maxTemp + ")");
+    return;
+  }
+  saveData.souls[type]--;
+  this.spawnMinion(type, false);
+  this.showToast("💀 " + MOBS[type].name + " invocado (30s)");
+};
+
+WorldScene.prototype.setPermanentSoul = function(type) {
+  saveData.souls = saveData.souls || {};
+  if ((saveData.souls[type] || 0) <= 0) return;
+  if (type === saveData.permanentSoul) { this.showToast("Ya es tu esbirro permanente"); return; }
+  saveData.souls[type]--;
+  this.minions.filter(m => m.isPermanent).forEach(m => this.removeMinion(m));
+  saveData.permanentSoul = type;
+  this.spawnMinion(type, true);
+  this.showToast("👑 ¡" + MOBS[type].name + " es tu esbirro permanente!");
+};
+
+WorldScene.prototype.killMob = function(mob) {
+  if (saveData.class === "necromancer") {
+    const mlvl = MOB_LVL[mob.type] || 1;
+    if (mlvl <= saveData.level + 10) {
+      saveData.souls = saveData.souls || {};
+      saveData.souls[mob.type] = (saveData.souls[mob.type] || 0) + 1;
+      this.showToast("💀 Alma de " + mob.data.name + " capturada (x" + saveData.souls[mob.type] + ")");
+    } else {
+      this.showToast("💀 Mob demasiado fuerte para capturar alma");
+    }
+  }
+  this._origKillMob(mob);
+};
+
+WorldScene.prototype.damageMob = function(mob, dmg) {
+  if (mob.stunnedUntil && this.time.now < mob.stunnedUntil) {
+    dmg = Math.round(dmg * 1.25);
+  }
+  mob.hp -= dmg;
+  mob.hpTag.setText(Math.max(0, mob.hp));
+  this.showToast("-" + dmg);
+  this.tweens.add({ targets: mob.sprite, alpha: 0.5, duration: 80, yoyo: true });
+  if (mob.hp <= 0) {
+    this.killMob(mob);
+  } else if (!mob._weakTriggered && mob.hp <= mob.maxHp * 0.3) {
+    mob._weakTriggered = true;
+    mob.stunnedUntil = this.time.now + 4000;
+    mob.hpTag.setText("💫 " + Math.max(0, mob.hp));
+    this.showToast("💫 ¡" + mob.data.name + " debilitado! Aturdido 4s (+25% daño)");
+  }
+};
+
+WorldScene.prototype.renderInvTab = function(tab) {
+  this._origRenderInvTab(tab);
+  if (tab === "skills" && saveData.class === "necromancer") {
+    const c = document.getElementById("inv-content");
+    const box = document.createElement("div");
+    box.className = "skill-bar-wrap";
+    const perm = MOBS[saveData.permanentSoul || "skeleton"];
+    box.innerHTML = "<b>💀 ALMAS CAPTURADAS</b><br><small>👑 Permanente: " + (perm ? perm.name : "Esqueleto") + "</small><br>";
+    const souls = saveData.souls || {};
+    const keys = Object.keys(souls).filter(k => souls[k] > 0);
+    if (!keys.length) box.innerHTML += "<small>Mata mobs para capturar sus almas</small>";
+    keys.forEach(k => {
+      const d = MOBS[k];
+      const row = document.createElement("div");
+      row.style.marginTop = "6px";
+      row.innerHTML = `<span style="font-size:11px">${d.name} (x${souls[k]})</span><br>`;
+      const b1 = document.createElement("button");
+      b1.className = "branch-btn";
+      b1.textContent = "Invocar";
+      b1.onclick = () => { currentScene.summonSoul(k); currentScene.renderInvTab("skills"); };
+      row.appendChild(b1);
+      if (k !== saveData.permanentSoul) {
+        const b2 = document.createElement("button");
+        b2.className = "branch-btn";
+        b2.textContent = "👑 Permanente";
+        b2.onclick = () => { currentScene.setPermanentSoul(k); currentScene.renderInvTab("skills"); };
+        row.appendChild(b2);
+      }
+      box.appendChild(row);
+    });
+    c.appendChild(box);
+  }
+};
+
+WorldScene.prototype.update = function(time, delta) {
+  // Aplicar aturdimiento a mobs debilitados antes de la lógica original
+  if (this.mobs && this.mobs.length) {
+    this.mobs.forEach(mob => {
+      if (mob.stunnedUntil && this.time.now < mob.stunnedUntil) {
+        if (!mob._origData) mob._origData = mob.data;
+        mob.data = Object.assign({}, mob._origData, { speed: 0, atk: 0 });
+        mob.lastAttack = time + 1000;
+        if (mob.sprite) {
+          mob.sprite.setAlpha(0.6);
+          if (mob.sprite.body) mob.sprite.body.setVelocity(0, 0);
+        }
+      } else if (mob.stunnedUntil && this.time.now >= mob.stunnedUntil) {
+        mob.stunnedUntil = 0;
+        if (mob._origData) { mob.data = mob._origData; delete mob._origData; }
+        if (mob.sprite) mob.sprite.setAlpha(1);
+        if (mob.hpTag) mob.hpTag.setText(Math.max(0, mob.hp));
+        this.showToast("💫 " + mob.data.name + " se recuperó");
+      }
+    });
+  }
+
+  this._origUpdate(time, delta);
+
+  // Restaurar datos y congelar velocidad tras el update original
+  if (this.mobs) {
+    this.mobs.forEach(mob => {
+      if (mob._origData) {
+        mob.data = mob._origData;
+        delete mob._origData;
+      }
+      if (mob.stunnedUntil && this.time.now < mob.stunnedUntil && mob.sprite && mob.sprite.body) {
+        mob.sprite.body.setVelocity(0, 0);
+      }
+    });
+  }
+
+  // Lógica de esbirros
+  if (!this.minions) return;
+  this.minions.forEach(m => {
+    if (!m.sprite || !m.sprite.active) return;
+    if (!m.isPermanent && this.time.now > m.expiresAt) {
+      this.showToast("💨 " + MOBS[m.type].name + " se desvaneció");
+      this.removeMinion(m);
+      return;
+    }
+    let target = null, minD = 170;
+    this.mobs.forEach(mob => {
+      const d = Phaser.Math.Distance.Between(m.sprite.x, m.sprite.y, mob.sprite.x, mob.sprite.y);
+      if (d < minD) { minD = d; target = mob; }
+    });
+    if (target) {
+      const ang = Math.atan2(target.sprite.y - m.sprite.y, target.sprite.x - m.sprite.x);
+      if (minD > 32) {
+        m.sprite.body.setVelocity(Math.cos(ang) * m.speed, Math.sin(ang) * m.speed);
+      } else {
+        m.sprite.body.setVelocity(0, 0);
+        if (time - m.lastAttack > 1000) {
+          m.lastAttack = time;
+          const dmg = m.atk;
+          target.hp -= dmg;
+          target.hpTag.setText(Math.max(0, target.hp));
+          this.tweens.add({ targets: target.sprite, alpha: 0.5, duration: 80, yoyo: true });
+          if (saveData.class === "necromancer") {
+            this.playerHp = Math.min(this.playerMaxHp, this.playerHp + Math.ceil(dmg * 0.1));
+            this.updateHUD();
+          }
+          if (target.hp <= 0) this.killMob(target);
+          else if (!target._weakTriggered && target.hp <= target.maxHp * 0.3) {
+            target._weakTriggered = true;
+            target.stunnedUntil = this.time.now + 4000;
+            target.hpTag.setText("💫 " + Math.max(0, target.hp));
+            this.showToast("💫 ¡" + target.data.name + " debilitado! Aturdido 4s");
+          }
+        }
+      }
+    } else {
+      const distP = Phaser.Math.Distance.Between(m.sprite.x, m.sprite.y, this.player.x, this.player.y);
+      if (distP > 90) {
+        const ang = Math.atan2(this.player.y - m.sprite.y, this.player.x - m.sprite.x);
+        m.sprite.body.setVelocity(Math.cos(ang) * m.speed, Math.sin(ang) * m.speed);
+      } else {
+        m.sprite.body.setVelocity(0, 0);
+      }
+    }
+    if (m.hpTag) m.hpTag.setPosition(m.sprite.x, m.sprite.y - 18);
+  });
+};
+// ===== FIN PARCHE =====
 </script>
 </body>
 </html>
