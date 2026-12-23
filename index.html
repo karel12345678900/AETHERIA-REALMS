@@ -1827,6 +1827,133 @@ WorldScene.prototype.update = function(time, delta) {
   }
 };
 // ===== FIN PARCHE LUZ SUAVE =====
+  // ===== BLOQUE 3: SPRITES REALES DE KENNEY =====
+WorldScene.prototype.preload = function() {
+  this.load.spritesheet("kenney_sheet", "assets/roguelikeSheet_transparent.png", {
+    frameWidth: 16, frameHeight: 16, spacing: 1, margin: 0
+  });
+  this.load.spritesheet("kenney_chars", "assets/roguelikeChar_transparent.png", {
+    frameWidth: 16, frameHeight: 16, spacing: 1, margin: 0
+  });
+};
+
+function drawKenneyFrame(scene, sheetKey, cols, frame, canvasKey, dx, dy, dw, dh) {
+  const tex = scene.textures.get(canvasKey);
+  if (!tex || !tex.context) return;
+  const img = scene.textures.get(sheetKey).getSourceImage();
+  const col = frame % cols, row = Math.floor(frame / cols);
+  const sx = col * 17, sy = row * 17;
+  const c = tex.context;
+  c.clearRect(0, 0, tex.width, tex.height);
+  c.imageSmoothingEnabled = false;
+  if (dx === undefined) c.drawImage(img, sx, sy, 16, 16, 0, 0, tex.width, tex.height);
+  else c.drawImage(img, sx, sy, 16, 16, dx, dy, dw, dh);
+  tex.refresh();
+}
+
+function charFrameFromRight(scene, colFromRight, row) {
+  const img = scene.textures.get("kenney_chars").getSourceImage();
+  const cols = Math.max(1, Math.round((img.width + 1) / 17));
+  const col = Math.max(0, cols - 1 - colFromRight);
+  return row * cols + col;
+}
+
+// Reemplazar texturas de tiles y árboles por las de Kenney
+WorldScene.prototype.applyKenneyTiles = function() {
+  if (!this.textures.exists("kenney_sheet")) return;
+  const S = "kenney_sheet", C = 57;
+  // Pasto (fila 14, col 0 = 798), Camino piedra (801), Agua (804), Muralla (641)
+  if (this.textures.exists("tile_grass")) drawKenneyFrame(this, S, C, 798, "tile_grass");
+  if (this.textures.exists("tile_path")) drawKenneyFrame(this, S, C, 801, "tile_path");
+  if (this.textures.exists("tile_water")) drawKenneyFrame(this, S, C, 804, "tile_water");
+  if (this.textures.exists("tile_wall")) drawKenneyFrame(this, S, C, 641, "tile_wall");
+  // Subsuelo: piedra oscura
+  if (this.textures.exists("tile_ug_floor")) drawKenneyFrame(this, S, C, 801, "tile_ug_floor");
+  if (this.textures.exists("tile_ug_wall")) drawKenneyFrame(this, S, C, 641, "tile_ug_wall");
+  // Árbol (fila 7, col 18 = 417) en canvas 48x64
+  if (this.textures.exists("tree_pixel")) drawKenneyFrame(this, S, C, 417, "tree_pixel", 8, 24, 32, 32);
+};
+
+// Personajes con sprites reales de Kenney (roguelikeChar)
+createCharacterSprite = function(scene, x, y, classKey, isNPC, npcData) {
+  const c = scene.add.container(x, y);
+  let frame;
+  let tint = null;
+  if (isNPC && npcData) {
+    if (npcData.type === "blacksmith") { frame = charFrameFromRight(scene, 5, 0); tint = 0xffbb77; }
+    else if (npcData.type === "merchant") { frame = charFrameFromRight(scene, 4, 0); tint = 0xffe066; }
+    else if (npcData.type === "healer") { frame = charFrameFromRight(scene, 3, 2); tint = 0xfff5cc; }
+    else { frame = charFrameFromRight(scene, 3, 1); tint = 0xcc88ff; }
+  } else {
+    const map = {
+      guardian:    [5, 0, 0x9fd8ff],
+      stalker:     [4, 1, 0xd2a6ff],
+      rogue:       [4, 0, 0xffc078],
+      mage:        [3, 0, 0xc7a8ff],
+      arcanist:    [3, 1, 0x85c1ff],
+      healer:      [3, 2, 0xfff0b3],
+      summoner:    [5, 1, 0xa8e6a1],
+      necromancer: [2, 1, 0xa0a8b8]
+    };
+    const cfg = map[classKey] || [5, 0, 0xffffff];
+    frame = charFrameFromRight(scene, cfg[0], cfg[1]);
+    tint = cfg[2];
+  }
+  const img = scene.add.sprite(0, -4, "kenney_chars", frame).setOrigin(0.5, 0.72).setScale(1.7);
+  if (tint !== null) img.setTint(tint);
+  c.add(img);
+  c.pixelImg = img;
+  c.baseScale = 1.7;
+  c.legLeft = { y: 12 }; c.legRight = { y: 12 };
+  c.weapon = null; c.facing = 1; c.walkTime = 0; c.isNPC = !!isNPC;
+  return c;
+};
+
+// Mobs con sprites reales de Kenney (kenney_sheet)
+createMobSprite = function(scene, x, y, type) {
+  const c = scene.add.container(x, y);
+  const frameMap = {
+    rat_small:   [560, 1.4, 0xffffff],
+    rat_giant:   [560, 2.0, 0x8b5a2b],
+    slime_small: [559, 1.5, 0x9cff9c],
+    dark_slime:  [559, 1.8, 0x9b59b6],
+    bat_small:   [561, 1.5, 0xd2b4de],
+    spider:      [562, 1.5, 0xcfd8dc],
+    skeleton:    [563, 1.6, 0xffffff]
+  };
+  const cfg = frameMap[type] || [560, 1.4, 0xffffff];
+  const img = scene.add.sprite(0, -4, "kenney_sheet", cfg[0]).setOrigin(0.5, 0.68).setScale(cfg[1]);
+  if (cfg[2] !== 0xffffff) img.setTint(cfg[2]);
+  c.add(img);
+  c.pixelImg = img;
+  c.baseScale = cfg[1];
+  c.mobData = MOBS[type];
+  return c;
+};
+
+// Animación de caminar compatible con escala 1.7
+animateCharacter = function(char, dt, vx, vy) {
+  if (char.isNPC || char.isMob) return;
+  const img = char.pixelImg;
+  if (!img) return;
+  const sc = char.baseScale || 1.7;
+  if (Math.abs(vx) > 10 || Math.abs(vy) > 10) {
+    char.walkTime += dt * 12;
+    img.y = -4 + Math.abs(Math.sin(char.walkTime)) * -4;
+    if (vx > 10 && char.facing !== 1) { char.facing = 1; img.scaleX = sc; }
+    else if (vx < -10 && char.facing !== -1) { char.facing = -1; img.scaleX = -sc; }
+  } else {
+    img.y = -4 + Math.sin(char.walkTime * 2) * 1;
+  }
+};
+
+// Asegurar que al crear el mapa se apliquen los tiles de Kenney
+const _oldCreateKenney = WorldScene.prototype.create;
+WorldScene.prototype.create = function() {
+  _oldCreateKenney.call(this);
+  this.applyKenneyTiles();
+};
+// ===== FIN BLOQUE 3 =====
 </script>
 </body>
 </html>
