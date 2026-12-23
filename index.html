@@ -9,45 +9,55 @@
   html, body { width: 100vw; height: 100vh; background: #0d0d1a; overflow: hidden; touch-action: none; font-family: sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
   #game { width: 100vw; height: 100vh; display: none; }
   #start-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #0d0d1a, #1a1a3e); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; padding: 20px; overflow-y: auto; }
-  #start-screen h1 { color: #7fe3ff; font-size: 28px; margin-bottom: 4px; }
-  #start-screen p.sub { color: #888; margin-bottom: 15px; font-size: 13px; }
-  #name-input { width: 100%; max-width: 280px; padding: 10px 16px; font-size: 16px; border-radius: 8px; border: 2px solid #333; background: #1a1a2e; color: #fff; margin-bottom: 15px; text-align: center; outline: none; }
+  #start-screen h1 { color: #7fe3ff; font-size: 28px; margin-bottom: 4px; text-shadow: 0 0 15px rgba(127,227,255,0.6); }
+  #start-screen p.sub { color: #888; margin-bottom: 12px; font-size: 13px; }
+  #name-input { width: 100%; max-width: 280px; padding: 10px 16px; font-size: 16px; border-radius: 8px; border: 2px solid #333; background: #1a1a2e; color: #fff; margin-bottom: 12px; text-align: center; outline: none; }
   #name-input:focus { border-color: #7fe3ff; }
-  .class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 340px; width: 100%; margin-bottom: 15px; }
-  .class-btn { padding: 8px 6px; border-radius: 10px; border: 2px solid #333; background: #1a1a2e; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; }
+  .class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 340px; width: 100%; margin-bottom: 12px; }
+  .class-btn { padding: 6px; border-radius: 10px; border: 2px solid #333; background: #1a1a2e; color: #fff; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; }
   .class-btn.selected { border-color: #7fe3ff; background: #1e3a4e; transform: scale(1.03); }
-  .class-btn .icon { font-size: 18px; display: block; margin-bottom: 2px; }
-  .class-btn .elem { font-size: 9px; color: #aaa; display: block; margin-top: 2px; }
-  #start-btn { padding: 12px 44px; border-radius: 30px; border: none; background: linear-gradient(90deg, #7fe3ff, #5bb8e0); color: #0d0d1a; font-size: 17px; font-weight: bold; cursor: pointer; }
+  .class-btn .icon { font-size: 18px; display: block; }
+  .class-btn .elem { font-size: 9px; color: #aaa; display: block; }
+  #start-btn { padding: 10px 40px; border-radius: 30px; border: none; background: linear-gradient(90deg, #7fe3ff, #5bb8e0); color: #0d0d1a; font-size: 16px; font-weight: bold; cursor: pointer; }
   #start-btn:disabled { opacity: 0.4; }
-  #hud { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.65); padding: 10px 12px; border-radius: 10px; font-size: 12px; z-index: 10; pointer-events: none; line-height: 1.4; min-width: 150px; }
-  #hud .name { color: #7fe3ff; font-weight: bold; font-size: 13px; }
-  #hud .bar { height: 6px; background: #222; border-radius: 3px; margin-top: 3px; overflow: hidden; }
+  #hud { position: fixed; top: 8px; left: 8px; background: rgba(0,0,0,0.7); padding: 8px 10px; border-radius: 10px; font-size: 11px; z-index: 10; pointer-events: none; line-height: 1.35; min-width: 145px; border: 1px solid rgba(127,227,255,0.3); }
+  #hud .name { color: #7fe3ff; font-weight: bold; font-size: 12px; }
+  #hud .bar { height: 5px; background: #222; border-radius: 3px; margin: 2px 0 4px; overflow: hidden; }
   #hud .bar-fill-hp { height: 100%; background: #e74c3c; }
   #hud .bar-fill-xp { height: 100%; background: #f39c12; }
-  #coins-hud { position: fixed; top: 10px; right: 55px; display: flex; gap: 6px; z-index: 15; }
-  .coin-slot { background: rgba(0,0,0,0.65); padding: 4px 8px; border-radius: 8px; font-size: 11px; border: 1px solid rgba(255,255,255,0.15); font-weight: bold; }
-  #inv-btn { position: fixed; top: 10px; right: 10px; width: 40px; height: 40px; background: rgba(155,89,182,0.8); border: 2px solid rgba(255,255,255,0.3); border-radius: 10px; z-index: 15; display: flex; justify-content: center; align-items: center; font-size: 20px; color: #fff; }
-  #joystick { position: fixed; bottom: 30px; left: 30px; width: 130px; height: 130px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.25); border-radius: 50%; z-index: 20; }
-  #stick { position: absolute; width: 55px; height: 55px; background: rgba(127,227,255,0.65); border-radius: 50%; top: 37px; left: 37px; }
-  #action-btn { position: fixed; bottom: 50px; right: 30px; width: 80px; height: 80px; background: rgba(231,76,60,0.7); border-radius: 50%; z-index: 20; display: flex; justify-content: center; align-items: center; font-size: 28px; color: #fff; }
-  #skill-btn { position: fixed; bottom: 145px; right: 45px; width: 65px; height: 65px; background: rgba(155,89,182,0.7); border-radius: 50%; z-index: 20; display: flex; justify-content: center; align-items: center; font-size: 22px; color: #fff; }
+  #hud-icons { display: flex; gap: 4px; margin-top: 4px; font-size: 11px; align-items: center; }
+  #safe-badge { background: #1e8449; padding: 2px 5px; border-radius: 5px; font-size: 9px; font-weight: bold; display: none; }
+  #coins-hud { position: fixed; top: 8px; right: 92px; display: flex; gap: 4px; z-index: 15; flex-wrap: wrap; justify-content: flex-end; max-width: 180px; }
+  .coin-slot { background: rgba(0,0,0,0.7); padding: 3px 6px; border-radius: 6px; font-size: 10px; border: 1px solid rgba(255,255,255,0.15); font-weight: bold; }
+  .top-btn { position: fixed; width: 38px; height: 38px; background: rgba(155,89,182,0.85); border: 2px solid rgba(255,255,255,0.3); border-radius: 10px; z-index: 15; display: flex; justify-content: center; align-items: center; font-size: 18px; color: #fff; cursor: pointer; }
+  #inv-btn { top: 8px; right: 8px; }
+  #map-btn { top: 52px; right: 8px; background: rgba(52,152,219,0.85); }
+  #joystick { position: fixed; bottom: 25px; left: 25px; width: 120px; height: 120px; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.25); border-radius: 50%; z-index: 20; }
+  #stick { position: absolute; width: 50px; height: 50px; background: rgba(127,227,255,0.65); border-radius: 50%; top: 35px; left: 35px; pointer-events: none; }
+  #action-btn { position: fixed; bottom: 40px; right: 25px; width: 75px; height: 75px; background: rgba(231,76,60,0.75); border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; z-index: 20; display: flex; justify-content: center; align-items: center; font-size: 26px; color: #fff; }
+  #skill-btn { position: fixed; bottom: 125px; right: 35px; width: 60px; height: 60px; background: rgba(155,89,182,0.75); border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; z-index: 20; display: flex; justify-content: center; align-items: center; font-size: 20px; color: #fff; }
   #skill-btn.cooldown { opacity: 0.4; }
-  #toast { position: fixed; top: 90px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 8px 18px; border-radius: 20px; font-size: 13px; z-index: 50; opacity: 0; pointer-events: none; white-space: nowrap; }
+  #toast { position: fixed; top: 75px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.88); padding: 7px 16px; border-radius: 18px; font-size: 12px; z-index: 60; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
   #toast.show { opacity: 1; }
-  #shop-overlay, #inv-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 200; padding: 15px; }
-  #shop-overlay.active, #inv-overlay.active { display: flex; }
-  #shop-panel, #inv-panel { background: #1a1a2e; border: 2px solid #7fe3ff; border-radius: 16px; padding: 15px; max-width: 400px; width: 100%; max-height: 85vh; overflow-y: auto; }
-  .shop-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; margin-bottom: 8px; background: #0d0d1a; border-radius: 8px; border: 1px solid #333; }
-  .shop-item .title { font-weight: bold; font-size: 13px; }
-  .shop-item .desc { font-size: 10px; color: #aaa; }
-  .shop-item .price { color: #f1c40f; font-weight: bold; font-size: 12px; margin-right: 8px; }
-  .shop-item button { padding: 6px 10px; background: #27ae60; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 12px; }
-  .shop-item button:disabled { background: #555; }
-  #inv-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 10px; }
-  .inv-slot { aspect-ratio: 1; background: #0d0d1a; border: 1px solid #333; border-radius: 6px; display: flex; justify-content: center; align-items: center; font-size: 18px; position: relative; }
-  .inv-slot .qty { position: absolute; bottom: 2px; right: 3px; font-size: 9px; color: #fff; font-weight: bold; }
-  .close-btn { margin-top: 8px; padding: 10px; width: 100%; background: #e74c3c; color: #fff; border: none; border-radius: 8px; font-weight: bold; font-size: 13px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 200; padding: 12px; }
+  .overlay.active { display: flex; }
+  .panel { background: #1a1a2e; border: 2px solid #7fe3ff; border-radius: 14px; padding: 12px; max-width: 390px; width: 100%; max-height: 86vh; overflow-y: auto; }
+  .panel h2 { color: #7fe3ff; margin-bottom: 6px; font-size: 16px; text-align: center; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .tab-btn { flex: 1; padding: 7px; border-radius: 6px; border: 1px solid #444; background: #0d0d1a; color: #aaa; font-size: 11px; font-weight: bold; cursor: pointer; }
+  .tab-btn.active { background: #1e3a4e; color: #7fe3ff; border-color: #7fe3ff; }
+  .shop-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; margin-bottom: 6px; background: #0d0d1a; border-radius: 7px; border: 1px solid #333; font-size: 11px; }
+  .shop-item button { padding: 5px 8px; background: #27ae60; color: #fff; border: none; border-radius: 5px; font-weight: bold; font-size: 10px; margin-left: 5px; }
+  .shop-item button:disabled { background: #444; color: #888; }
+  #inv-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-bottom: 8px; }
+  .inv-slot { aspect-ratio: 1; background: #0d0d1a; border: 1.5px solid #333; border-radius: 5px; display: flex; justify-content: center; align-items: center; font-size: 15px; position: relative; cursor: pointer; }
+  .inv-slot .qty { position: absolute; bottom: 1px; right: 2px; font-size: 8px; color: #fff; font-weight: bold; }
+  .close-btn { margin-top: 6px; padding: 9px; width: 100%; background: #e74c3c; color: #fff; border: none; border-radius: 7px; font-weight: bold; font-size: 12px; }
+  .skill-bar-wrap { background: #0d0d1a; border: 1px solid #333; border-radius: 6px; padding: 6px; margin-bottom: 6px; font-size: 11px; }
+  .skill-bar { height: 8px; background: #222; border-radius: 4px; margin-top: 3px; overflow: hidden; }
+  .skill-bar-fill { height: 100%; background: #3498db; }
+  .branch-btn { display: inline-block; padding: 5px 7px; border-radius: 6px; border: 1px solid #555; background: #0d0d1a; color: #fff; font-size: 10px; margin: 2px; cursor: pointer; }
+  .branch-btn.sel { border-color: #f1c40f; background: #3d2b00; color: #f1c40f; }
 </style>
 </head>
 <body>
@@ -66,8 +76,8 @@
     <div class="bar"><div class="bar-fill-hp" id="hp-bar"></div></div>
     <div>XP: <span id="hud-xp">0/100</span></div>
     <div class="bar"><div class="bar-fill-xp" id="xp-bar"></div></div>
-    <div style="font-size:10px;color:#aaa;">Pos: <span id="hud-pos">0,0</span></div>
-    <div style="font-size:10px;color:#aaa;">Zona: <span id="hud-zone">Aldea</span></div>
+    <div id="hud-icons">🏠 <span id="safe-badge">🛡️ Zona Segura</span></div>
+    <div style="font-size:9px;color:#aaa;">Pos: <span id="hud-pos">0,0</span> · <span id="hud-zone">Aldea</span></div>
   </div>
   <div id="coins-hud">
     <div class="coin-slot" id="coin-copper">🟤 0</div>
@@ -76,104 +86,111 @@
     <div class="coin-slot" id="coin-crystal" style="display:none;">🔵 0</div>
     <div class="coin-slot" id="coin-essence" style="display:none;">🟣 0</div>
   </div>
-  <div id="inv-btn">🎒</div>
+  <div id="inv-btn" class="top-btn">🎒</div>
+  <div id="map-btn" class="top-btn">🗺️</div>
   <div id="joystick"><div id="stick"></div></div>
   <div id="action-btn">⚔️</div>
   <div id="skill-btn">✨</div>
   <div id="toast"></div>
 </div>
-<div id="shop-overlay">
-  <div id="shop-panel">
-    <h2 id="shop-title">Tienda</h2>
-    <div style="color:#f1c40f;text-align:center;font-size:13px;">Tu oro: <span id="shop-gold">0</span></div>
-    <div id="shop-items"></div>
-    <button class="close-btn" id="close-shop">Cerrar</button>
-  </div>
-</div>
-<div id="inv-overlay">
-  <div id="inv-panel">
-    <h2>🎒 Inventario</h2>
-    <div id="inv-grid"></div>
-    <button class="close-btn" id="close-inv">Cerrar</button>
-  </div>
-</div>
-
+<div id="shop-overlay" class="overlay"><div class="panel"><h2 id="shop-title">Tienda</h2><div id="shop-classes" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px;"></div><div id="shop-items"></div><button class="close-btn" id="close-shop">Cerrar</button></div></div>
+<div id="inv-overlay" class="overlay"><div class="panel"><h2>🎒 Inventario</h2><div class="tabs"><div class="tab-btn active" id="tab-objs">Objetos</div><div class="tab-btn" id="tab-equip">Equipo</div><div class="tab-btn" id="tab-skills">Skills/Ramas</div></div><div id="inv-content"></div><button class="close-btn" id="close-inv">Cerrar</button></div></div>
+<div id="map-overlay" class="overlay"><div class="panel"><h2>🗺️ Mapa del Mundo</h2><canvas id="world-map" width="320" height="240" style="width:100%;border-radius:8px;border:1px solid #444;background:#0b1a12;"></canvas><div style="font-size:10px;color:#aaa;text-align:center;margin-top:6px;">🔴 Tu ubicación · 🏰 Luminaria</div><button class="close-btn" id="close-map">Cerrar</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 <script>
 const TILE = 32, MAP_W = 55, MAP_H = 45;
-const ELEMENTS = {
-  fire:    { name: "Fuego",  color: 0xff6b1a },
-  water:   { name: "Agua",   color: 0x3498db },
-  earth:   { name: "Tierra", color: 0x8b6f47 },
-  thunder: { name: "Rayo",   color: 0xf4d03f }
-};
+const ELEMENTS = { fire:{name:"Fuego",color:0xff6b1a}, water:{name:"Agua",color:0x3498db}, earth:{name:"Tierra",color:0x8b6f47}, thunder:{name:"Rayo",color:0xf4d03f} };
 const CLASSES = {
-  guardian:    { name: "Guardián",   icon: "🛡️", element: "earth",  color: 0x7fe3ff, armor: 0x3498db, hp: 150, atk: 12, range: 80,  skill: "Golpe Sísmico",    skillCd: 4, skillDmg: 28, skillType: "melee",  skillRange: 100 },
-  stalker:     { name: "Acechador",  icon: "🗡️", element: "fire",   color: 0x9b59b6, armor: 0x6c3483, hp: 90,  atk: 18, range: 80,  skill: "Cuchilla Ígnea",   skillCd: 4, skillDmg: 42, skillType: "melee",  skillRange: 100 },
-  rogue:       { name: "Pícara",     icon: "🏹", element: "earth",  color: 0xe67e22, armor: 0x8b4513, hp: 85,  atk: 15, range: 220, skill: "Disparo Múltiple", skillCd: 3, skillDmg: 36, skillType: "ranged", skillRange: 250 },
-  mage:        { name: "Mago",       icon: "🧙", element: "thunder",color: 0x9b59b6, armor: 0x6c3483, hp: 75,  atk: 12, range: 220, skill: "Rayo Arcano",      skillCd: 3, skillDmg: 44, skillType: "ranged", skillRange: 250 },
-  arcanist:    { name: "Arcanista",  icon: "🔮", element: "fire",   color: 0x3498db, armor: 0x5dade2, hp: 80,  atk: 10, range: 220, skill: "Bola de Fuego",    skillCd: 3, skillDmg: 38, skillType: "ranged", skillRange: 250 },
-  healer:      { name: "Sanador",    icon: "✨", element: "water",  color: 0xf1c40f, armor: 0xf9e79f, hp: 100, atk: 8,  range: 80,  skill: "Ola Curativa",     skillCd: 5, skillDmg: 0,  skillType: "heal",   skillRange: 0 },
-  summoner:    { name: "Invocador",  icon: "🐺", element: "earth",  color: 0x27ae60, armor: 0x52be80, hp: 95,  atk: 12, range: 200, skill: "Roca Espiritual",  skillCd: 4, skillDmg: 32, skillType: "ranged", skillRange: 250 },
-  necromancer: { name: "Nigromante", icon: "💀", element: "thunder",color: 0x95a5a6, armor: 0x566573, hp: 90,  atk: 14, range: 200, skill: "Descarga Sombría", skillCd: 4, skillDmg: 34, skillType: "ranged", skillRange: 250 }
+  guardian:    { name:"Guardián",   icon:"🛡️", element:"earth",  color:0x7fe3ff, armor:0x3498db, hp:150, atk:12, range:80,  skill:"Golpe Sísmico",    skillCd:4, skillDmg:28, skillType:"melee",  skillRange:100, offhand:"Escudo",  branches:["Coloso","Campeón","Custodio"] },
+  stalker:     { name:"Acechador",  icon:"🗡️", element:"fire",   color:0x9b59b6, armor:0x6c3483, hp:90,  atk:18, range:80,  skill:"Cuchilla Ígnea",   skillCd:4, skillDmg:42, skillType:"melee",  skillRange:100, offhand:"Segunda Daga", branches:["Sombra","Danzarín","Cazador Nocturno"] },
+  rogue:       { name:"Pícara",     icon:"🏹", element:"earth",  color:0xe67e22, armor:0x8b4513, hp:85,  atk:15, range:220, skill:"Disparo Múltiple", skillCd:3, skillDmg:36, skillType:"ranged", skillRange:250, offhand:"Carcaj",  branches:["Tiradora","Trampera","Saqueadora"] },
+  mage:        { name:"Mago",       icon:"🧙", element:"thunder",color:0x9b59b6, armor:0x6c3483, hp:75,  atk:12, range:220, skill:"Rayo Arcano",      skillCd:3, skillDmg:44, skillType:"ranged", skillRange:250, offhand:"Libro",   branches:["Tormenta","Erudito","Teúrgo"] },
+  arcanist:    { name:"Arcanista",  icon:"🔮", element:"fire",   color:0x3498db, armor:0x5dade2, hp:80,  atk:10, range:220, skill:"Bola de Fuego",    skillCd:3, skillDmg:38, skillType:"ranged", skillRange:250, offhand:"Orbe 2°", branches:["Pirotécnico","Cryomante","Vinculador"] },
+  healer:      { name:"Sanador",    icon:"✨", element:"water",  color:0xf1c40f, armor:0xf9e79f, hp:100, atk:8,  range:80,  skill:"Ola Curativa",     skillCd:5, skillDmg:0,  skillType:"heal",   skillRange:0,   offhand:"Amuleto", branches:["Hierofante","Cruzado","Oráculo"] },
+  summoner:    { name:"Invocador",  icon:"🐺", element:"earth",  color:0x27ae60, armor:0x52be80, hp:95,  atk:12, range:200, skill:"Roca Espiritual",  skillCd:4, skillDmg:32, skillType:"ranged", skillRange:250, offhand:"Tótem",   branches:["Señor Bestias","Cuidador","Medium"] },
+  necromancer: { name:"Nigromante", icon:"💀", element:"thunder",color:0x95a5a6, armor:0x566573, hp:90,  atk:14, range:200, skill:"Descarga Sombría", skillCd:4, skillDmg:34, skillType:"ranged", skillRange:250, offhand:"Calavera",branches:["Señor Muerte","Segador","Vinculador Oscuro"] }
 };
 const MOBS = {
-  rat_small:   { name: "Rata Pútrida",       color: 0x8b7355, hp: 22, atk: 3, speed: 55, xp: 10, size: 7,  tier: 1, zone: "village",   drops: { copper: [3,8],   silver: [0,5] } },
-  slime_small: { name: "Slime Pequeño",      color: 0x2ecc71, hp: 35, atk: 5, speed: 35, xp: 15, size: 9,  tier: 1, zone: "village",   drops: { copper: [5,12],  silver: [0,10] } },
-  bat_small:   { name: "Murciélago Pequeño", color: 0x6c3483, hp: 28, atk: 6, speed: 80, xp: 18, size: 8,  tier: 1, zone: "village",   drops: { copper: [8,15],  silver: [0,15] } },
-  rat_giant:   { name: "Rata Gigante",       color: 0x5d4037, hp: 60, atk: 9, speed: 65, xp: 30, size: 11, tier: 2, zone: "underground", drops: { copper: [15,30], silver: [1,2] } },
-  skeleton:    { name: "Esqueleto",          color: 0xe8e8e0, hp: 75, atk: 12, speed: 50, xp: 40, size: 11, tier: 2, zone: "underground", drops: { copper: [20,40], silver: [2,3], gold: [0,5] } },
-  spider:      { name: "Araña",              color: 0x1a1a1a, hp: 50, atk: 11, speed: 75, xp: 35, size: 10, tier: 2, zone: "underground", drops: { copper: [18,35], silver: [1,3], gold: [0,3] } },
-  dark_slime:  { name: "Slime Oscuro",       color: 0x6c3483, hp: 90, atk: 14, speed: 45, xp: 50, size: 12, tier: 2, zone: "underground", drops: { copper: [25,50], silver: [3,5], gold: [0,8], crystal: [0,2] } }
+  rat_small:   { name:"Rata Pútrida",       color:0x8b7355, hp:30,  atk:4,  speed:55, xp:25, size:7,  tier:1, zone:"village",   drops:{ copper:[1,3],   silver:[0,2] } },
+  slime_small: { name:"Slime Pequeño",      color:0x2ecc71, hp:50,  atk:6,  speed:35, xp:45, size:9,  tier:1, zone:"village",   drops:{ copper:[2,4],   silver:[0,5] } },
+  bat_small:   { name:"Murciélago Pequeño", color:0x6c3483, hp:40,  atk:8,  speed:85, xp:70, size:8,  tier:1, zone:"village",   drops:{ copper:[3,6],   silver:[0,8] } },
+  rat_giant:   { name:"Rata Gigante",       color:0x5d4037, hp:90,  atk:12, speed:65, xp:180, size:11, tier:2, zone:"underground", drops:{ copper:[8,15],  silver:[0,1] } },
+  spider:      { name:"Araña",              color:0x1a1a1a, hp:75,  atk:15, speed:80, xp:280, size:10, tier:2, zone:"underground", drops:{ copper:[10,18], silver:[1,2] } },
+  skeleton:    { name:"Esqueleto",          color:0xe8e8e0, hp:110, atk:18, speed:50, xp:420, size:11, tier:2, zone:"underground", drops:{ copper:[12,20], silver:[1,2], gold:[0,4] } },
+  dark_slime:  { name:"Slime Oscuro",       color:0x6c3483, hp:140, atk:22, speed:45, xp:600, size:12, tier:2, zone:"underground", drops:{ copper:[15,25], silver:[2,3], gold:[0,6] } }
 };
+  const TIERS = [
+  { lv:1,  name:"Bronce",    color:0xcd7f32, coin:"silver", wAtk:3,  oBonus:2,  aHp:10,  price:5  },
+  { lv:5,  name:"Hierro",    color:0xbdc3c7, coin:"silver", wAtk:8,  oBonus:5,  aHp:25,  price:15 },
+  { lv:10, name:"Esmeralda", color:0x27ae60, coin:"silver", wAtk:15, oBonus:10, aHp:50,  price:40 },
+  { lv:20, name:"Zafiro",    color:0x2980b9, coin:"gold",   wAtk:25, oBonus:18, aHp:100, price:1  },
+  { lv:30, name:"Púrpura",   color:0x8e44ad, coin:"gold",   wAtk:40, oBonus:30, aHp:150, price:3  },
+  { lv:40, name:"Dorado",    color:0xf1c40f, coin:"crystal",wAtk:60, oBonus:45, aHp:250, price:1  }
+];
+const WEAPON_NAMES = {
+  guardian:    ["Espada del Recluta","Filo de Hierro Forjado","Hoja de la Guardia Esmeralda","Espada del Bastión de Zafiro","Mandoble de la Tormenta Púrpura","Espada del Juramento Dorado"],
+  stalker:     ["Daga Oxidada del Callejón","Puñal de Acero Silencioso","Hoja Gemela Esmeralda","Daga del Susurro de Zafiro","Puñal de Sombra Púrpura","Daga del Verdugo Dorado"],
+  rogue:       ["Arco de Cazador Novato","Arco de Acero del Bosque","Arco Largo Esmeralda","Ballesta del Cazador de Zafiro","Arco del Torbellino Púrpura","Arco del Destino Dorado"],
+  mage:        ["Bastón de Roble Viejo","Bastón Arcano de Hierro","Bastón de Tormenta Esmeralda","Bastón del Vacío de Zafiro","Bastón Astral Púrpura","Bastón del Cosmos Dorado"],
+  arcanist:    ["Orbe de Cuarzo Turbio","Orbe Flamígero de Hierro","Orbe Gélido Esmeralda","Orbe del Caos de Zafiro","Orbe Primordial Púrpura","Orbe del Infinito Dorado"],
+  healer:      ["Báculo de Luz Tenue","Báculo Sagrado de Hierro","Báculo de la Fe Esmeralda","Báculo del Alba de Zafiro","Báculo del Milagro Púrpura","Báculo Divino Dorado"],
+  summoner:    ["Varita de Madera Natural","Varita Espiritual de Hierro","Varita Salvaje Esmeralda","Varita Elemental de Zafiro","Varita del Primigenio Púrpura","Varita de la Creación Dorada"],
+  necromancer: ["Guadaña de Madera Podrida","Grimorio de Hierro Frío","Guadaña del Susurro Esmeralda","Grimorio de Almas de Zafiro","Guadaña del Abismo Púrpura","Guadaña de la Muerte Dorada"]
+};
+const ARMOR_NAMES = ["Túnica de Lino","Cuero Endurecido","Cota de Malla","Armadura de Placas","Armadura Rúnica","Coraza Legendaria"];
+const WEAPONS = [];
+Object.keys(WEAPON_NAMES).forEach(cls => {
+  TIERS.forEach((t, i) => {
+    WEAPONS.push({ id:"w_"+cls+"_"+t.lv, type:"weapon", class:cls, levelReq:t.lv, name:WEAPON_NAMES[cls][i], atk:t.wAtk, price:t.price, coin:t.coin, color:t.color, rarity:t.name, icon:"⚔️" });
+    WEAPONS.push({ id:"o_"+cls+"_"+t.lv, type:"offhand", class:cls, levelReq:t.lv, name:CLASSES[cls].offhand+" de "+t.name, bonus:t.oBonus, price:Math.max(1,t.price-1), coin:t.coin, color:t.color, rarity:t.name, icon:"🛡️" });
+  });
+});
+const ARMORS = TIERS.map((t, i) => ({ id:"a_"+t.lv, type:"armor", class:null, levelReq:t.lv, name:ARMOR_NAMES[i], hpBonus:t.aHp, price:Math.max(1,t.price), coin:t.coin, color:t.color, rarity:t.name, icon:"👕" }));
 const NPCS = [
-  { name: "Herrero",    x: 15, y: 16, color: 0xe67e22, armor: 0x8b4513, type: "blacksmith", zone: "herrero" },
-  { name: "Mercader",   x: 28, y: 14, color: 0xf1c40f, armor: 0x27ae60, type: "merchant",   zone: "mercader" },
-  { name: "Sanadora",   x: 22, y: 24, color: 0x2ecc71, armor: 0xffffff, type: "healer",     zone: "sanadora" },
-  { name: "Alquimista", x: 36, y: 22, color: 0x8e44ad, armor: 0x6c3483, type: "alchemist",  zone: "alquimista" }
+  { name:"Herrero",    x:16, y:16, color:0xe67e22, armor:0x8b4513, type:"blacksmith" },
+  { name:"Mercader",   x:34, y:16, color:0xf1c40f, armor:0x27ae60, type:"merchant" },
+  { name:"Sanadora",   x:16, y:30, color:0x2ecc71, armor:0xffffff, type:"healer" },
+  { name:"Alquimista", x:34, y:30, color:0x8e44ad, armor:0x6c3483, type:"alchemist" }
 ];
 const SHOP_ITEMS = {
   blacksmith: [
-    { id: "atk1", name: "Filo Afilado",       desc: "+5 Ataque",         price: 5,  coin: "silver", effect: "atk", value: 5 },
-    { id: "hp1",  name: "Coraza Reforzada",   desc: "+20 Vida",          price: 4,  coin: "silver", effect: "maxHp", value: 20 },
-    { id: "atk2", name: "Espada de Acero",    desc: "+10 Ataque",        price: 3,  coin: "silver", effect: "atk", value: 10 },
-    { id: "hp2",  name: "Armadura de Placas", desc: "+50 Vida",          price: 2,  coin: "silver", effect: "maxHp", value: 50 },
-    { id: "hp3",  name: "Escudo Rúnico",      desc: "+100 Vida máx",     price: 1,  coin: "gold",   effect: "maxHp", value: 100 }
+    { id:"atk1", name:"Filo Afilado",       desc:"+5 Ataque",    price:15, coin:"silver", effect:"atk", value:5 },
+    { id:"hp1",  name:"Coraza Reforzada",   desc:"+20 Vida",     price:12, coin:"silver", effect:"maxHp", value:20 },
+    { id:"atk2", name:"Espada de Acero",    desc:"+10 Ataque",   price:8,  coin:"silver", effect:"atk", value:10 },
+    { id:"hp2",  name:"Armadura de Placas", desc:"+50 Vida",     price:6,  coin:"silver", effect:"maxHp", value:50 },
+    { id:"hp3",  name:"Escudo Rúnico",      desc:"+100 Vida",    price:3,  coin:"gold",   effect:"maxHp", value:100 }
   ],
-  merchant: [
-    { id: "pot1", name: "Poción Pequeña",     desc: "Cura 50 HP",        price: 50, coin: "copper", effect: "heal", value: 50 },
-    { id: "pot2", name: "Poción Grande",      desc: "Cura 100 HP",       price: 2,  coin: "silver", effect: "heal", value: 100 },
-    { id: "pot3", name: "Poción Premium",     desc: "Cura 200 HP",       price: 5,  coin: "silver", effect: "heal", value: 200 },
-    { id: "pot4", name: "Poción Total",       desc: "Cura 999 HP",       price: 10, coin: "silver", effect: "heal", value: 999 }
-  ],
+  merchant: [],
   healer: [
-    { id: "heal1", name: "Bendición",         desc: "Cura 100 HP",       price: 80, coin: "copper", effect: "heal", value: 100 },
-    { id: "hp4",   name: "Amuleto Vital",     desc: "+30 Vida máx",      price: 5,  coin: "silver", effect: "maxHp", value: 30 },
-    { id: "hp5",   name: "Talismán Divino",   desc: "+100 Vida máx",     price: 2,  coin: "gold",   effect: "maxHp", value: 100 },
-    { id: "res1",  name: "Resurrección",      desc: "Cura total",        price: 3,  coin: "gold",   effect: "heal", value: 999 }
+    { id:"heal1", name:"Bendición",         desc:"Cura 100 HP",  price:70, coin:"copper", effect:"heal", value:100 },
+    { id:"hp4",   name:"Amuleto Vital",     desc:"+30 Vida máx", price:12, coin:"silver", effect:"maxHp", value:30 },
+    { id:"hp5",   name:"Talismán Divino",   desc:"+100 Vida máx",price:5,  coin:"gold",   effect:"maxHp", value:100 },
+    { id:"res1",  name:"Resurrección",      desc:"Cura total",   price:8,  coin:"gold",   effect:"heal", value:999 }
   ],
   alchemist: [
-    { id: "elixir", name: "Elixir de Poder",  desc: "+15 Ataque",        price: 2,  coin: "gold",    effect: "atk", value: 15 },
-    { id: "vital",  name: "Piedra Vital",     desc: "+80 Vida máx",      price: 1,  coin: "gold",    effect: "maxHp", value: 80 },
-    { id: "perg",   name: "Pergamino Raro",   desc: "Cura 200 HP",       price: 3,  coin: "silver",  effect: "heal", value: 200 },
-    { id: "form",   name: "Fórmula Legendaria", desc: "+30 Ataque, +150 Vida", price: 1, coin: "crystal", effect: "legend", value: 1 },
-    { id: "esenc",  name: "Esencia Ancestral", desc: "Cura total + resucita", price: 1, coin: "essence", effect: "heal", value: 9999 }
+    { id:"elixir", name:"Elixir de Poder",  desc:"+15 Ataque",   price:6,  coin:"gold",    effect:"atk", value:15 },
+    { id:"vital",  name:"Piedra Vital",     desc:"+80 Vida máx", price:4,  coin:"gold",    effect:"maxHp", value:80 },
+    { id:"perg",   name:"Pergamino Raro",   desc:"Cura 200 HP",  price:4,  coin:"silver",  effect:"heal", value:200 },
+    { id:"form",   name:"Fórmula Legendaria",desc:"+30 Atk, +150 HP", price:3, coin:"crystal", effect:"legend", value:1 },
+    { id:"esenc",  name:"Esencia Ancestral",desc:"Cura total + resurrección", price:2, coin:"essence", effect:"heal", value:9999 }
   ]
 };
 let game, currentScene, selectedClass = null, playerName = "";
 let saveData = {
-  name: "", class: "guardian", level: 1, xp: 0, xpNext: 100,
-  hp: 100, maxHp: 100, atkBonus: 0,
-  x: 22, y: 18, zone: "village",
-  coins: { copper: 100, silver: 0, gold: 0, crystal: 0, essence: 0 },
-  inventory: new Array(64).fill(null)
+  name:"", class:"guardian", level:1, xp:0, hp:100, maxHp:100, baseMaxHp:150, atkBonus:0, hpBonus:0,
+  x:25, y:20, zone:"village", branch:0,
+  coins:{ copper:100, silver:0, gold:0, crystal:0, essence:0 },
+  inventory: new Array(64).fill(null),
+  equipped:{ weapon:null, offhand:null, armor:null },
+  skills:{ atk:0, atkLv:1, def:0, defLv:1, main:0, mainLv:1 }
 };
+function xpForLevel(lv) { return 100 * lv * lv; }
 function normalizeCoins() {
   const c = saveData.coins;
-  if (c.copper >= 100) { c.silver += Math.floor(c.copper / 100); c.copper = c.copper % 100; }
-  if (c.silver >= 100) { c.gold += Math.floor(c.silver / 100); c.silver = c.silver % 100; }
-  if (c.gold >= 100)   { c.crystal += Math.floor(c.gold / 100); c.gold = c.gold % 100; }
-  if (c.crystal >= 100){ c.essence += Math.floor(c.crystal / 100); c.crystal = c.crystal % 100; }
+  if (c.copper >= 100) { c.silver += Math.floor(c.copper / 100); c.copper %= 100; }
+  if (c.silver >= 100) { c.gold += Math.floor(c.silver / 100); c.silver %= 100; }
+  if (c.gold >= 100)   { c.crystal += Math.floor(c.gold / 100); c.gold %= 100; }
+  if (c.crystal >= 100){ c.essence += Math.floor(c.crystal / 100); c.crystal %= 100; }
 }
 function generateVillageMap() {
   const map = [];
@@ -181,12 +198,28 @@ function generateVillageMap() {
     map[y] = [];
     for (let x = 0; x < MAP_W; x++) {
       let t = 0;
-      if (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1) t = 1;
-      else if (y > 4 && y < 32 && x > 4 && x < 50) t = 3;
-      else if (Math.random() < 0.04 && (y < 4 || y > 32)) t = 1;
+      if (x === 0 || y === 0 || x === MAP_W-1 || y === MAP_H-1) t = 1;
+      else if (y < 5 || y > 36 || x < 5 || x > 46) { if (Math.random() < 0.08) t = 1; }
+      else if (Math.random() < 0.03) t = 1;
       map[y][x] = t;
     }
   }
+  // Muralla (t=7) rect x:7..43, y:7..33 con 4 salidas
+  for (let x = 7; x <= 43; x++) { map[7][x] = 7; map[33][x] = 7; }
+  for (let y = 7; y <= 33; y++) { map[y][7] = 7; map[y][43] = 7; }
+  for (let x = 24; x <= 26; x++) { map[7][x] = 3; map[33][x] = 3; }
+  for (let y = 19; y <= 21; y++) { map[y][7] = 3; map[y][43] = 3; }
+  // Caminos de piedra (t=3) internos
+  for (let x = 10; x <= 40; x++) { if (map[20][x] !== 7) map[20][x] = 3; if (map[16][x] !== 7) map[16][x] = 3; if (map[30][x] !== 7) map[30][x] = 3; }
+  for (let y = 10; y <= 30; y++) { if (map[y][25] !== 7) map[y][25] = 3; }
+  // Alcantarilla en (12,28)
+  map[28][12] = 8;
+  // Casas (t=10 muro, t=9 puerta)
+  const houses = [ [14,14,4,3], [32,14,4,3], [14,27,4,3], [32,27,4,3] ];
+  houses.forEach(([hx, hy, w, h]) => {
+    for (let y = hy; y < hy+h; y++) for (let x = hx; x < hx+w; x++) map[y][x] = 10;
+    map[hy+h-1][hx+Math.floor(w/2)] = 9; // puerta transitable
+  });
   return map;
 }
 function generateUndergroundMap() {
@@ -195,33 +228,54 @@ function generateUndergroundMap() {
     map[y] = [];
     for (let x = 0; x < MAP_W; x++) {
       let t = 5;
-      if (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1) t = 6;
-      else if (Math.random() < 0.06) t = 6;
+      if (x === 0 || y === 0 || x === MAP_W-1 || y === MAP_H-1) t = 6;
+      else if (Math.random() < 0.07) t = 6;
       map[y][x] = t;
     }
   }
+  map[5][5] = 11; // escalera subir
   return map;
+    }
+  function recalcStats() {
+  const cls = CLASSES[saveData.class];
+  let atk = cls.atk + saveData.atkBonus;
+  let maxHp = cls.hp + saveData.hpBonus;
+  if (saveData.equipped.weapon) atk += saveData.equipped.weapon.atk || 0;
+  if (saveData.equipped.offhand) maxHp += (saveData.equipped.offhand.bonus || 0) * 2;
+  if (saveData.equipped.armor) maxHp += saveData.equipped.armor.hpBonus || 0;
+  saveData.maxHp = maxHp;
+  saveData.baseAtk = atk;
 }
-  function createCharacterSprite(scene, x, y, classKey, isNPC = false, npcData = null) {
+function canEquip(item) {
+  if (saveData.level < item.levelReq) return false;
+  if (item.type === "weapon" && item.class !== saveData.class) return false;
+  if (item.type === "offhand" && item.class !== saveData.class) return false;
+  return true;
+}
+function addItemToInventory(item) {
+  for (let i = 0; i < 64; i++) {
+    const it = saveData.inventory[i];
+    if (it && it.id === item.id && it.stackable && it.qty < 99) { it.qty += item.qty || 1; return true; }
+  }
+  for (let i = 0; i < 64; i++) {
+    if (!saveData.inventory[i]) { saveData.inventory[i] = Object.assign({}, item, { qty: item.qty || 1 }); return true; }
+  }
+  return false;
+}
+function createCharacterSprite(scene, x, y, classKey, isNPC=false, npcData=null) {
   const c = scene.add.container(x, y);
   const skin = 0xffdbac, dark = 0x222222;
   let armorColor, elemColor;
   if (isNPC) { armorColor = npcData.armor; elemColor = npcData.color; }
-  else {
-    const cls = CLASSES[classKey];
-    armorColor = cls.armor;
-    elemColor = ELEMENTS[cls.element].color;
-  }
+  else { const cls = CLASSES[classKey]; armorColor = cls.armor; elemColor = ELEMENTS[cls.element].color; }
   const legL = scene.add.rectangle(-5, 12, 5, 10, 0x333333);
   const legR = scene.add.rectangle(5, 12, 5, 10, 0x333333);
   c.add([legL, legR]);
-  const body = scene.add.rectangle(0, 2, 18, 16, armorColor);
-  body.setStrokeStyle(1, 0x000000);
-  c.add(body);
-  const head = scene.add.circle(0, -12, 8, skin);
-  head.setStrokeStyle(1, 0x000000);
-  c.add(head);
+  const body = scene.add.rectangle(0, 2, 18, 16, armorColor); body.setStrokeStyle(1, 0x000000); c.add(body);
+  const head = scene.add.circle(0, -12, 8, skin); head.setStrokeStyle(1, 0x000000); c.add(head);
   let weapon = null;
+  let wColor = elemColor;
+  if (!isNPC && saveData.equipped.weapon) wColor = saveData.equipped.weapon.color;
   if (isNPC) {
     if (npcData.type === "blacksmith") {
       c.add(scene.add.rectangle(0, 4, 14, 14, 0x8b4513));
@@ -249,196 +303,106 @@ function generateUndergroundMap() {
     if (classKey === "guardian") {
       c.add(scene.add.circle(0, -14, 9, 0x95a5a6));
       c.add(scene.add.rectangle(0, -22, 4, 6, 0xe74c3c));
-      c.add(scene.add.rectangle(0, -13, 10, 3, 0x2c3e50));
       c.add(scene.add.circle(-14, 3, 8, 0x3498db));
-      c.add(scene.add.rectangle(-14, 3, 2, 10, 0xf1c40f));
-      c.add(scene.add.rectangle(-14, 3, 10, 2, 0xf1c40f));
-      c.add(scene.add.rectangle(14, 6, 3, 8, 0x8b4513));
-      c.add(scene.add.rectangle(14, 2, 8, 2, 0xf1c40f));
-      weapon = scene.add.rectangle(14, -8, 4, 16, 0xdcdcdc);
-      c.add(weapon);
+      weapon = scene.add.rectangle(14, -8, 4, 16, wColor); c.add(weapon);
     } else if (classKey === "stalker") {
       c.add(scene.add.triangle(0, -18, 0, 0, -10, 12, 10, 12, 0x6c3483));
       c.add(scene.add.rectangle(0, -10, 16, 8, 0x6c3483));
-      c.add(scene.add.circle(-3, -11, 1.5, 0xffffff));
-      c.add(scene.add.circle(3, -11, 1.5, 0xffffff));
       c.add(scene.add.rectangle(0, 0, 18, 4, 0xe74c3c));
-      c.add(scene.add.triangle(-13, -2, 0, 0, -3, 8, 3, 8, 0xdcdcdc));
-      weapon = scene.add.triangle(13, -2, 0, 0, -3, 8, 3, 8, 0xdcdcdc);
-      c.add(weapon);
+      weapon = scene.add.triangle(13, -2, 0, 0, -3, 8, 3, 8, wColor); c.add(weapon);
     } else if (classKey === "rogue") {
       c.add(scene.add.triangle(0, -18, 0, 0, -10, 12, 10, 12, 0x27ae60));
       c.add(scene.add.rectangle(0, 2, 16, 14, 0x2d5016));
-      c.add(scene.add.circle(-3, -11, 1.5, 0xffffff));
-      c.add(scene.add.circle(3, -11, 1.5, 0xffffff));
-      c.add(scene.add.arc(-13, 0, 10, -1.2, 1.2, false, 0x8b4513));
-      c.add(scene.add.line(-13, 0, -13, 0, -13, -12, 0x8b4513));
-      weapon = scene.add.rectangle(13, -2, 2, 14, 0x8b4513);
-      c.add(weapon);
-    } else if (classKey === "mage") {
+      c.add(scene.add.arc(-13, 0, 10, -1.2, 1.2, false, wColor));
+      weapon = scene.add.rectangle(13, -2, 2, 14, wColor); c.add(weapon);
+    } else if (classKey === "mage" || classKey === "arcanist" || classKey === "healer") {
       c.add(scene.add.ellipse(0, -18, 20, 5, 0x2c3e50));
       c.add(scene.add.triangle(0, -30, 0, 0, -8, 12, 8, 12, 0x2c3e50));
-      c.add(scene.add.rectangle(0, -20, 16, 3, 0xf4d03f));
-      c.add(scene.add.circle(-3, -12, 1.5, dark));
-      c.add(scene.add.circle(3, -12, 1.5, dark));
-      c.add(scene.add.rectangle(0, 8, 18, 3, 0x9b59b6));
+      c.add(scene.add.rectangle(0, 8, 18, 3, elemColor));
       c.add(scene.add.rectangle(15, 0, 3, 30, 0x8b4513));
-      c.add(scene.add.circle(15, -15, 9, elemColor, 0.3));
-      weapon = scene.add.circle(15, -15, 6, elemColor);
-      c.add(weapon);
-    } else if (classKey === "arcanist") {
-      c.add(scene.add.ellipse(0, -18, 20, 5, 0x2c3e50));
-      c.add(scene.add.triangle(0, -30, 0, 0, -8, 12, 8, 12, 0x2c3e50));
-      c.add(scene.add.rectangle(0, -20, 16, 3, 0x3498db));
-      c.add(scene.add.circle(-3, -12, 1.5, dark));
-      c.add(scene.add.circle(3, -12, 1.5, dark));
-      c.add(scene.add.rectangle(0, 8, 18, 3, 0x3498db));
-      c.add(scene.add.rectangle(15, 0, 3, 30, 0x8b4513));
-      c.add(scene.add.circle(15, -15, 9, elemColor, 0.3));
-      weapon = scene.add.circle(15, -15, 6, elemColor);
-      c.add(weapon);
-    } else if (classKey === "healer") {
-      c.add(scene.add.ellipse(0, -24, 16, 4, 0xf1c40f));
-      c.add(scene.add.ellipse(0, -12, 16, 12, 0xf9e79f));
-      c.add(scene.add.circle(-3, -12, 1.5, 0x3498db));
-      c.add(scene.add.circle(3, -12, 1.5, 0x3498db));
-      c.add(scene.add.rectangle(0, 8, 18, 3, 0xf1c40f));
-      c.add(scene.add.rectangle(0, 2, 2, 8, 0xf1c40f));
-      c.add(scene.add.rectangle(0, 2, 6, 2, 0xf1c40f));
-      c.add(scene.add.rectangle(15, 0, 3, 30, 0xf1c40f));
-      c.add(scene.add.circle(15, -15, 12, 0xf1c40f, 0.4));
-      weapon = scene.add.circle(15, -15, 7, 0xffffff);
-      c.add(weapon);
+      weapon = scene.add.circle(15, -15, 6, wColor); c.add(weapon);
     } else if (classKey === "summoner") {
       c.add(scene.add.triangle(0, 5, 0, 0, -14, 16, 14, 16, 0x8b4513));
       c.add(scene.add.triangle(-6, -20, 0, 0, -3, 8, 3, 8, 0xd2b48c));
       c.add(scene.add.triangle(6, -20, 0, 0, -3, 8, 3, 8, 0xd2b48c));
-      c.add(scene.add.circle(-3, -12, 1.5, 0x27ae60));
-      c.add(scene.add.circle(3, -12, 1.5, 0x27ae60));
-      c.add(scene.add.circle(0, 4, 3, 0xffd700));
       c.add(scene.add.rectangle(15, 0, 4, 30, 0x5d4037));
-      weapon = scene.add.polygon(15, -15, [0, -7, 6, -2, 4, 6, -4, 6, -6, -2], 0x8b6f47);
-      c.add(weapon);
+      weapon = scene.add.circle(15, -15, 6, wColor); c.add(weapon);
     } else if (classKey === "necromancer") {
       c.add(scene.add.triangle(0, -22, 0, 0, -11, 14, 11, 14, 0x2c3e50));
       c.add(scene.add.rectangle(0, -10, 16, 8, 0x2c3e50));
       c.add(scene.add.circle(-3, -11, 2, 0xf4d03f));
       c.add(scene.add.circle(3, -11, 2, 0xf4d03f));
-      c.add(scene.add.circle(0, 3, 4, 0x17202a));
       c.add(scene.add.rectangle(15, 0, 3, 34, 0x17202a));
-      weapon = scene.add.triangle(15, -17, 0, 0, 12, -4, 0, 6, 0xbdc3c7);
-      c.add(weapon);
+      weapon = scene.add.triangle(15, -17, 0, 0, 12, -4, 0, 6, wColor); c.add(weapon);
     }
   }
   c.legLeft = legL; c.legRight = legR; c.weapon = weapon;
   c.facing = 1; c.walkTime = 0; c.isNPC = isNPC;
   return c;
 }
-
 function createMobSprite(scene, x, y, type) {
-  const d = MOBS[type];
-  const c = scene.add.container(x, y);
-  const main = d.color;
+  const d = MOBS[type], c = scene.add.container(x, y), main = d.color;
   if (type.startsWith("rat")) {
-    c.add(scene.add.ellipse(0, 0, d.size * 2.5, d.size * 1.8, main));
-    c.add(scene.add.circle(d.size * 0.8, -d.size * 0.5, d.size * 0.6, main));
-    c.add(scene.add.circle(-d.size * 0.5, -d.size * 0.7, d.size * 0.5, main));
-    c.add(scene.add.circle(d.size * 0.3, -d.size * 0.8, d.size * 0.5, main));
-    c.add(scene.add.circle(d.size * 0.8, -d.size * 0.5, 1.5, 0xff0000));
-    c.add(scene.add.rectangle(-d.size * 1.4, 0, d.size * 1.5, 2, 0xffb3c6));
-    if (type === "rat_giant") {
-      c.add(scene.add.triangle(d.size * 0.9, d.size * 0.3, 0, 0, 3, 4, -3, 4, 0xffffff));
-    }
+    c.add(scene.add.ellipse(0, 0, d.size*2.4, d.size*1.7, main));
+    c.add(scene.add.circle(d.size*0.8, -d.size*0.4, d.size*0.55, main));
+    c.add(scene.add.circle(-d.size*0.5, -d.size*0.6, d.size*0.45, main));
+    c.add(scene.add.circle(d.size*0.3, -d.size*0.7, d.size*0.45, main));
+    c.add(scene.add.circle(d.size*0.8, -d.size*0.4, 1.5, 0xff0000));
+    c.add(scene.add.rectangle(-d.size*1.4, 0, d.size*1.4, 2, 0xffb3c6));
   } else if (type.includes("slime")) {
-    c.add(scene.add.ellipse(0, 0, d.size * 2, d.size * 1.8, main));
-    c.add(scene.add.circle(-d.size * 0.4, -d.size * 0.3, d.size * 0.3, 0xffffff, 0.6));
-    c.add(scene.add.circle(-d.size * 0.4, 0, 2, 0x000000));
-    c.add(scene.add.circle(d.size * 0.4, 0, 2, 0x000000));
+    c.add(scene.add.ellipse(0, 0, d.size*2, d.size*1.8, main));
+    c.add(scene.add.circle(-d.size*0.35, -d.size*0.2, d.size*0.25, 0xffffff, 0.6));
+    c.add(scene.add.circle(-d.size*0.35, 0, 2, 0x000000));
+    c.add(scene.add.circle(d.size*0.35, 0, 2, 0x000000));
   } else if (type.startsWith("bat")) {
-    c.add(scene.add.ellipse(0, 0, d.size * 1.5, d.size * 1.3, main));
-    c.add(scene.add.triangle(-d.size * 1.3, 0, 0, 0, d.size * 0.8, -d.size * 0.8, d.size * 0.4, d.size * 0.8, main));
-    c.add(scene.add.triangle(d.size * 1.3, 0, 0, 0, -d.size * 0.8, -d.size * 0.8, -d.size * 0.4, d.size * 0.8, main));
-    c.add(scene.add.circle(-d.size * 0.3, -d.size * 0.2, 1.5, 0xffeb3b));
-    c.add(scene.add.circle(d.size * 0.3, -d.size * 0.2, 1.5, 0xffeb3b));
+    c.add(scene.add.ellipse(0, 0, d.size*1.4, d.size*1.2, main));
+    c.add(scene.add.triangle(-d.size*1.2, 0, 0, 0, d.size*0.7, -d.size*0.7, d.size*0.4, d.size*0.7, main));
+    c.add(scene.add.triangle(d.size*1.2, 0, 0, 0, -d.size*0.7, -d.size*0.7, -d.size*0.4, d.size*0.7, main));
+    c.add(scene.add.circle(-d.size*0.25, -d.size*0.15, 1.5, 0xffeb3b));
+    c.add(scene.add.circle(d.size*0.25, -d.size*0.15, 1.5, 0xffeb3b));
   } else if (type === "skeleton") {
-    c.add(scene.add.circle(0, -d.size * 0.6, d.size * 0.6, main));
-    c.add(scene.add.circle(-d.size * 0.25, -d.size * 0.7, 1.8, 0x000000));
-    c.add(scene.add.circle(d.size * 0.25, -d.size * 0.7, 1.8, 0x000000));
-    c.add(scene.add.rectangle(0, d.size * 0.3, d.size * 0.8, d.size * 1.6, main));
-    c.add(scene.add.rectangle(-d.size * 0.5, d.size * 0.2, 1.5, d.size * 1.2, main));
-    c.add(scene.add.rectangle(d.size * 0.5, d.size * 0.2, 1.5, d.size * 1.2, main));
-    c.add(scene.add.rectangle(-d.size * 0.3, d.size * 1.3, 2, d.size * 0.8, main));
-    c.add(scene.add.rectangle(d.size * 0.3, d.size * 1.3, 2, d.size * 0.8, main));
+    c.add(scene.add.circle(0, -d.size*0.5, d.size*0.55, main));
+    c.add(scene.add.circle(-d.size*0.2, -d.size*0.6, 1.5, 0x000000));
+    c.add(scene.add.circle(d.size*0.2, -d.size*0.6, 1.5, 0x000000));
+    c.add(scene.add.rectangle(0, d.size*0.3, d.size*0.8, d.size*1.5, main));
+    c.add(scene.add.rectangle(-d.size*0.45, d.size*0.2, 1.5, d.size*1.1, main));
+    c.add(scene.add.rectangle(d.size*0.45, d.size*0.2, 1.5, d.size*1.1, main));
   } else if (type === "spider") {
-    c.add(scene.add.circle(0, 0, d.size * 0.9, main));
-    for (let i = 0; i < 4; i++) {
-      const a = -0.6 + i * 0.4;
-      c.add(scene.add.line(0, 0, -d.size * 0.7, Math.sin(a) * d.size * 1.3, 0x000000).setOrigin(0, 0));
-      c.add(scene.add.line(0, 0, d.size * 0.7, Math.sin(a) * d.size * 1.3, 0x000000).setOrigin(0, 0));
+    c.add(scene.add.circle(0, 0, d.size*0.85, main));
+    for (let i=0;i<4;i++) {
+      c.add(scene.add.line(0, 0, -d.size*0.6, Math.sin(-0.5+i*0.35)*d.size*1.2, 0x000000).setOrigin(0,0));
+      c.add(scene.add.line(0, 0, d.size*0.6, Math.sin(-0.5+i*0.35)*d.size*1.2, 0x000000).setOrigin(0,0));
     }
-    c.add(scene.add.circle(-3, -2, 1.5, 0xe74c3c));
-    c.add(scene.add.circle(3, -2, 1.5, 0xe74c3c));
-  } else {
-    c.add(scene.add.circle(0, 0, d.size, main));
-    c.add(scene.add.circle(-d.size * 0.3, -d.size * 0.2, 1.5, 0x000000));
-    c.add(scene.add.circle(d.size * 0.3, -d.size * 0.2, 1.5, 0x000000));
+    c.add(scene.add.circle(-2.5, -2, 1.4, 0xe74c3c));
+    c.add(scene.add.circle(2.5, -2, 1.4, 0xe74c3c));
   }
-  c.mobData = d;
-  return c;
+  c.mobData = d; return c;
 }
-
 function animateCharacter(char, dt, vx, vy) {
   if (char.isNPC || char.isMob) return;
-  if (Math.abs(vx) > 10 || Math.abs(vy) > 10) {
-    char.walkTime += dt * 10;
-    const sw = Math.sin(char.walkTime) * 4;
-    char.legLeft.y = 12 + sw;
-    char.legRight.y = 12 - sw;
-    if (vx > 10 && char.facing !== 1) { char.facing = 1; char.scaleX = 1; }
-    else if (vx < -10 && char.facing !== -1) { char.facing = -1; char.scaleX = -1; }
-  } else {
-    char.legLeft.y = 12; char.legRight.y = 12;
-  }
+  if (Math.abs(vx)>10 || Math.abs(vy)>10) {
+    char.walkTime += dt*10;
+    const sw = Math.sin(char.walkTime)*4;
+    char.legLeft.y = 12+sw; char.legRight.y = 12-sw;
+    if (vx>10 && char.facing!==1) { char.facing=1; char.scaleX=1; }
+    else if (vx<-10 && char.facing!==-1) { char.facing=-1; char.scaleX=-1; }
+  } else { char.legLeft.y=12; char.legRight.y=12; }
 }
-
 function animateAttack(char) {
   if (!char.weapon) return;
   const ox = char.weapon.x, oy = char.weapon.y, dir = char.facing;
-  char.scene.tweens.add({ targets: char.weapon, x: ox + dir * 15, y: oy - 5, duration: 100, yoyo: true });
+  char.scene.tweens.add({ targets: char.weapon, x: ox+dir*15, y: oy-5, duration: 100, yoyo: true });
 }
-
-function createProjectile(scene, fromX, fromY, toX, toY, element, onComplete) {
-  const col = ELEMENTS[element] ? ELEMENTS[element].color : 0xffffff;
-  const proj = scene.add.circle(fromX, fromY, 7, col);
-  proj.setStrokeStyle(2, 0xffffff);
-  const glow = scene.add.circle(fromX, fromY, 12, col, 0.4);
-  const dur = Math.max(180, Math.min(500, Phaser.Math.Distance.Between(fromX, fromY, toX, toY)));
-  scene.tweens.add({
-    targets: [proj, glow],
-    x: toX, y: toY, duration: dur,
-    onComplete: () => {
-      const burst = scene.add.circle(toX, toY, 5, col, 0.8);
-      scene.tweens.add({ targets: burst, scale: 3, alpha: 0, duration: 250, onComplete: () => burst.destroy() });
-      proj.destroy(); glow.destroy();
-      if (onComplete) onComplete();
-    }
-  });
-}
-
-function addItemToInventory(item) {
-  for (let i = 0; i < 64; i++) {
-    const it = saveData.inventory[i];
-    if (!it && !item.stackable) { saveData.inventory[i] = item; return true; }
-    if (it && it.id === item.id && item.stackable && it.qty < 99) {
-      it.qty += item.qty || 1;
-      return true;
-    }
-  }
-  for (let i = 0; i < 64; i++) {
-    if (!saveData.inventory[i]) { saveData.inventory[i] = item; return true; }
-  }
-  return false;
-      }
+function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
+  const col = ELEMENTS[elem] ? ELEMENTS[elem].color : 0xffffff;
+  const p = scene.add.circle(fx, fy, 6, col); p.setStrokeStyle(2, 0xffffff);
+  const dur = Math.max(150, Math.min(450, Phaser.Math.Distance.Between(fx,fy,tx,ty)));
+  scene.tweens.add({ targets: p, x: tx, y: ty, duration: dur, onComplete: () => {
+    const b = scene.add.circle(tx, ty, 5, col, 0.8);
+    scene.tweens.add({ targets: b, scale: 2.5, alpha: 0, duration: 200, onComplete: () => b.destroy() });
+    p.destroy(); if (onDone) onDone();
+  }});
+                            }
   class WorldScene extends Phaser.Scene {
   constructor() { super("World"); }
   create() {
@@ -446,556 +410,448 @@ function addItemToInventory(item) {
     this.cameras.main.setBackgroundColor(this.isUnderground ? "#1a1020" : "#1a3a2e");
     this.MAP = this.isUnderground ? generateUndergroundMap() : generateVillageMap();
     const g = this.add.graphics();
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
-        const t = this.MAP[y][x], px = x * TILE, py = y * TILE;
-        if (t === 0) g.fillStyle(0x2d6a4f, 1);
-        else if (t === 1) g.fillStyle(0x14532d, 1);
-        else if (t === 2) g.fillStyle(0x1e5f8c, 1);
-        else if (t === 3) g.fillStyle(0xa88b5e, 1);
-        else if (t === 4) g.fillStyle(0x5d4037, 1);
-        else if (t === 5) g.fillStyle(0x2a2035, 1);
-        else if (t === 6) g.fillStyle(0x1a1020, 1);
-        g.fillRect(px, py, TILE, TILE);
-        if (t === 1) { g.fillStyle(0x0f3d22, 1); g.fillCircle(px + 16, py + 16, 10); }
-        if (t === 6) { g.fillStyle(0x2a2035, 1); g.fillRect(px + 2, py + 2, TILE - 4, TILE - 4); }
-      }
+    for (let y=0; y<MAP_H; y++) for (let x=0; x<MAP_W; x++) {
+      const t = this.MAP[y][x], px = x*TILE, py = y*TILE;
+      if (t===0) g.fillStyle(0x2d6a4f,1);
+      else if (t===1) g.fillStyle(0x14532d,1);
+      else if (t===2) g.fillStyle(0x1e5f8c,1);
+      else if (t===3) g.fillStyle(0x8f8b84,1);
+      else if (t===5) g.fillStyle(0x2a2035,1);
+      else if (t===6) g.fillStyle(0x1a1020,1);
+      else if (t===7) g.fillStyle(0x7f8c8d,1);
+      else if (t===8) g.fillStyle(0x111111,1);
+      else if (t===9) g.fillStyle(0x8b4513,1);
+      else if (t===10) g.fillStyle(0xd2b48c,1);
+      else if (t===11) g.fillStyle(0xa88b5e,1);
+      g.fillRect(px, py, TILE, TILE);
+      if (t===1) { g.fillStyle(0x0f3d22,1); g.fillCircle(px+16,py+16,10); }
+      if (t===3) { g.fillStyle(0x6f6b64,1); g.fillRect(px+2,py+2,4,4); g.fillRect(px+20,py+18,4,4); }
+      if (t===7) { g.fillStyle(0x566573,1); g.fillRect(px,py,TILE,4); }
     }
     this.obstacles = this.physics.add.staticGroup();
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
-        if (this.MAP[y][x] === 1 || this.MAP[y][x] === 2 || this.MAP[y][x] === 6) {
-          const obs = this.add.rectangle(x * TILE + 16, y * TILE + 16, TILE, TILE);
-          obs.setVisible(false);
-          this.physics.add.existing(obs, true);
-          this.obstacles.add(obs);
-        }
+    for (let y=0; y<MAP_H; y++) for (let x=0; x<MAP_W; x++) {
+      if ([1,2,6,7,10].includes(this.MAP[y][x])) {
+        const obs = this.add.rectangle(x*TILE+16, y*TILE+16, TILE, TILE);
+        obs.setVisible(false); this.physics.add.existing(obs, true); this.obstacles.add(obs);
       }
     }
-    if (!this.isUnderground) this.drawVillageDecor();
-    else this.drawUndergroundDecor();
-
+    if (!this.isUnderground) this.drawVillageDecor(); else this.drawUndergroundDecor();
     this.npcSprites = [];
     if (!this.isUnderground) {
       NPCS.forEach(npc => {
-        const s = createCharacterSprite(this, npc.x * TILE, npc.y * TILE, null, true, npc);
+        const s = createCharacterSprite(this, npc.x*TILE, npc.y*TILE, null, true, npc);
         this.physics.add.existing(s, true);
-        const tag = this.add.text(npc.x * TILE, npc.y * TILE - 40, npc.name, { fontSize: "10px", color: "#fff", fontStyle: "bold" }).setOrigin(0.5);
-        const shopTag = this.add.text(npc.x * TILE, npc.y * TILE - 52, "🏪", { fontSize: "14px" }).setOrigin(0.5);
-        this.npcSprites.push({ sprite: s, tag, shopTag, data: npc });
+        const tag = this.add.text(npc.x*TILE, npc.y*TILE-40, npc.name, { fontSize:"10px", color:"#fff", fontStyle:"bold" }).setOrigin(0.5);
+        this.add.text(npc.x*TILE, npc.y*TILE-52, "🏪", { fontSize:"13px" }).setOrigin(0.5);
+        this.npcSprites.push({ sprite:s, tag, data:npc });
       });
     }
-
-    const spawnX = this.isUnderground ? 5 * TILE : saveData.x * TILE;
-    const spawnY = this.isUnderground ? 5 * TILE : saveData.y * TILE;
-    this.player = createCharacterSprite(this, spawnX, spawnY, saveData.class);
+    const sx = this.isUnderground ? 5*TILE : saveData.x*TILE;
+    const sy = this.isUnderground ? 5*TILE : saveData.y*TILE;
+    this.player = createCharacterSprite(this, sx, sy, saveData.class);
     this.physics.add.existing(this.player);
-    this.player.body.setSize(16, 28);
-    this.player.body.setOffset(-8, -20);
+    this.player.body.setSize(16, 28); this.player.body.setOffset(-8, -20);
     this.player.body.setCollideWorldBounds(true);
     this.physics.add.collider(this.player, this.obstacles);
-
-    this.nameTag = this.add.text(this.player.x, this.player.y - 35, saveData.name, { fontSize: "11px", color: "#fff", fontStyle: "bold" }).setOrigin(0.5);
-    this.cameras.main.setBounds(0, 0, MAP_W * TILE, MAP_H * TILE);
+    this.nameTag = this.add.text(this.player.x, this.player.y-35, saveData.name, { fontSize:"11px", color:"#fff", fontStyle:"bold" }).setOrigin(0.5);
+    this.cameras.main.setBounds(0,0,MAP_W*TILE,MAP_H*TILE);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setZoom(1.5);
-    this.physics.world.setBounds(0, 0, MAP_W * TILE, MAP_H * TILE);
+    this.cameras.main.setZoom(1.4);
+    this.physics.world.setBounds(0,0,MAP_W*TILE,MAP_H*TILE);
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT");
-
-    this.playerHp = saveData.hp;
+    recalcStats();
+    this.playerHp = Math.min(saveData.hp, saveData.maxHp);
     this.playerMaxHp = saveData.maxHp;
     this.playerLevel = saveData.level;
     this.playerXp = saveData.xp;
-    this.playerXpNext = saveData.xpNext;
-    this.playerAtkBonus = saveData.atkBonus || 0;
-    this.attackCooldown = 0;
-    this.skillCooldown = 0;
-    this.mobs = [];
-    this.shopOpen = false;
-    this.invOpen = false;
-
+    this.playerXpNext = xpForLevel(this.playerLevel);
+    this.attackCooldown = 0; this.skillCooldown = 0; this.mobs = [];
+    this.shopOpen = false; this.invOpen = false; this.shopClassView = saveData.class;
     this.spawnMobs();
-    this.time.addEvent({ delay: 5000, callback: this.spawnMobs, callbackScope: this, loop: true });
-    this.time.addEvent({ delay: 5000, callback: this.saveGame, callbackScope: this, loop: true });
-
-    this.setupJoystick();
-    this.setupButtons();
-    this.setupShop();
-    this.setupInventory();
-    this.updateHUD();
-    this.updateCoinsHUD();
+    this.time.addEvent({ delay:4500, callback:this.spawnMobs, callbackScope:this, loop:true });
+    this.time.addEvent({ delay:5000, callback:this.saveGame, callbackScope:this, loop:true });
+    this.setupJoystick(); this.setupButtons(); this.setupModals();
+    this.updateHUD(); this.updateCoinsHUD();
     currentScene = this;
   }
-
   drawVillageDecor() {
     const g = this.add.graphics();
-    const houses = [
-      { x: 12, y: 15, w: 4, h: 3, roof: 0x8b4513, wall: 0xd2b48c },
-      { x: 25, y: 13, w: 4, h: 3, roof: 0x8b4513, wall: 0xc9a86a },
-      { x: 20, y: 22, w: 4, h: 3, roof: 0x8b4513, wall: 0xe6d7b8 },
-      { x: 33, y: 20, w: 4, h: 3, roof: 0x4a235a, wall: 0x8e44ad }
+    const houseStyles = [
+      { x:14, y:14, w:4, h:3, roof:0xc0392b, wall:0xf5cba7 },
+      { x:32, y:14, w:4, h:3, roof:0x27ae60, wall:0xf9e79f },
+      { x:14, y:27, w:4, h:3, roof:0x2980b9, wall:0xd6eaf8 },
+      { x:32, y:27, w:4, h:3, roof:0x8e44ad, wall:0xe8daef }
     ];
-    houses.forEach(h => {
-      const px = h.x * TILE, py = h.y * TILE;
-      g.fillStyle(h.wall, 1);
-      g.fillRect(px, py, h.w * TILE, h.h * TILE);
+    houseStyles.forEach(h => {
+      const px = h.x*TILE, py = h.y*TILE;
+      g.fillStyle(h.wall, 1); g.fillRect(px, py, h.w*TILE, h.h*TILE);
       g.fillStyle(h.roof, 1);
-      g.fillTriangle(px - 4, py, px + h.w * TILE + 4, py, px + h.w * TILE / 2, py - 20);
-      g.fillStyle(0x2c3e50, 1);
-      g.fillRect(px + h.w * TILE / 2 - 8, py + h.h * TILE - 16, 16, 16);
+      g.fillTriangle(px-4, py, px+h.w*TILE+4, py, px+h.w*TILE/2, py-18);
+      g.fillStyle(0x4a2a18, 1);
+      g.fillRect(px + Math.floor(h.w/2)*TILE + 4, py + (h.h-1)*TILE, 24, 32);
       g.fillStyle(0xf1c40f, 1);
-      g.fillRect(px + 6, py + 8, 8, 8);
-      g.fillRect(px + h.w * TILE - 14, py + 8, 8, 8);
+      g.fillRect(px+6, py+8, 10, 10); g.fillRect(px+h.w*TILE-16, py+8, 10, 10);
     });
-    const fountain = this.add.circle(22 * TILE, 18 * TILE, 20, 0x5dade2);
-    fountain.setStrokeStyle(3, 0x95a5a6);
-    this.add.rectangle(22 * TILE, 15 * TILE, 12, 12, 0x1e5f8c);
-    this.add.circle(22 * TILE, 15 * TILE, 4, 0x85c1e9);
-    this.hole = this.add.circle(10 * TILE, 26 * TILE, 16, 0x0d0d1a);
-    this.hole.setStrokeStyle(3, 0x000000);
-    this.add.text(10 * TILE, 26 * TILE - 25, "🕳️", { fontSize: "16px" }).setOrigin(0.5);
-    this.add.text(10 * TILE, 26 * TILE + 20, "Alcantarilla", { fontSize: "9px", color: "#fff" }).setOrigin(0.5);
+    // Fuente animada en el centro (25,20)
+    const fx = 25*TILE, fy = 20*TILE;
+    const pool = this.add.circle(fx, fy, 22, 0x5dade2); pool.setStrokeStyle(3, 0x95a5a6);
+    const jet = this.add.circle(fx, fy-6, 7, 0x85c1e9);
+    this.tweens.add({ targets: jet, y: fy-14, alpha: 0.5, duration: 700, yoyo: true, repeat: -1 });
   }
-
   drawUndergroundDecor() {
-    const coords = [[18, 8], [36, 12], [42, 28], [14, 30], [25, 20]];
-    coords.forEach(([x, y]) => {
-      const torch = this.add.circle(x * TILE, y * TILE, 6, 0xff6b1a);
-      const glow = this.add.circle(x * TILE, y * TILE, 25, 0xff6b1a, 0.15);
-      this.tweens.add({ targets: torch, scale: 1.3, duration: 600, yoyo: true, repeat: -1 });
+    [[18,8],[36,12],[42,28],[14,30]].forEach(([x,y]) => {
+      const t = this.add.circle(x*TILE, y*TILE, 5, 0xff6b1a);
+      this.add.circle(x*TILE, y*TILE, 22, 0xff6b1a, 0.15);
+      this.tweens.add({ targets: t, scale: 1.3, duration: 600, yoyo: true, repeat: -1 });
     });
-    this.stairs = this.add.rectangle(5 * TILE, 5 * TILE, 28, 28, 0xa88b5e);
-    this.stairs.setStrokeStyle(2, 0x000000);
-    this.add.text(5 * TILE, 5 * TILE - 22, "🪜", { fontSize: "14px" }).setOrigin(0.5);
-    this.add.text(5 * TILE, 5 * TILE + 18, "Subir", { fontSize: "9px", color: "#fff" }).setOrigin(0.5);
-    this.chest = this.add.rectangle(44 * TILE, 38 * TILE, 24, 20, 0x8b4513);
-    this.chest.setStrokeStyle(2, 0xf1c40f);
-    this.add.text(44 * TILE, 38 * TILE - 20, "📦", { fontSize: "14px" }).setOrigin(0.5);
-    this.chestLooted = false;
+    this.add.text(5*TILE, 5*TILE-18, "🪜 Subir", { fontSize:"10px", color:"#fff" }).setOrigin(0.5);
   }
-
+  isInSafeZone() {
+    if (this.isUnderground) return false;
+    const tx = this.player.x/TILE, ty = this.player.y/TILE;
+    return tx > 7 && tx < 43 && ty > 7 && ty < 33;
+  }
   spawnMobs() {
+    if (!this.isUnderground && this.isInSafeZone()) return;
     const zone = this.isUnderground ? "underground" : "village";
-    const mobTypes = Object.keys(MOBS).filter(k => MOBS[k].zone === zone);
-    if (!mobTypes.length) return;
-    for (let i = 0; i < 2; i++) {
+    const types = Object.keys(MOBS).filter(k => MOBS[k].zone === zone);
+    for (let i=0; i<2; i++) {
       if (this.mobs.length >= 10) return;
-      const type = mobTypes[Math.floor(Math.random() * mobTypes.length)];
+      const type = types[Math.floor(Math.random()*types.length)];
       let mx, my, tries = 0;
       do {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 12 + Math.random() * 20;
-        mx = Math.floor(25 + Math.cos(angle) * dist);
-        my = Math.floor(20 + Math.sin(angle) * dist);
+        const ang = Math.random()*Math.PI*2, dist = 12 + Math.random()*22;
+        mx = Math.floor(25 + Math.cos(ang)*dist); my = Math.floor(20 + Math.sin(ang)*dist);
         tries++;
-      } while ((mx < 3 || my < 3 || mx > MAP_W - 4 || my > MAP_H - 4 || this.MAP[my][mx] === 1 || this.MAP[my][mx] === 2 || this.MAP[my][mx] === 6) && tries < 20);
-      if (tries >= 20) continue;
-      this.createMob(type, mx * TILE, my * TILE);
+      } while ((mx<3||my<3||mx>MAP_W-4||my>MAP_H-4||[1,2,6,7,10].includes(this.MAP[my][mx])) && tries<25);
+      if (tries>=25) continue;
+      if (!this.isUnderground && mx>7 && mx<43 && my>7 && my<33) continue; // No spawn dentro muralla
+      this.createMob(type, mx*TILE, my*TILE);
     }
   }
-
   createMob(type, x, y) {
-    const d = MOBS[type];
-    const s = createMobSprite(this, x, y, type);
+    const d = MOBS[type], s = createMobSprite(this, x, y, type);
     s.isMob = true;
     this.physics.add.existing(s);
-    s.body.setSize(d.size * 1.5, d.size * 1.5);
-    s.body.setOffset(-d.size * 0.75, -d.size * 0.75);
-    const hpTag = this.add.text(x, y - d.size - 14, d.hp, { fontSize: "9px", color: "#ff6b6b", fontStyle: "bold" }).setOrigin(0.5);
-    const mob = { sprite: s, type, data: d, hp: d.hp, maxHp: d.hp, hpTag, lastAttack: 0 };
-    this.mobs.push(mob);
-    this.physics.add.collider(s, this.obstacles);
-    return mob;
+    s.body.setSize(d.size*1.5, d.size*1.5); s.body.setOffset(-d.size*0.75, -d.size*0.75);
+    const hpTag = this.add.text(x, y-d.size-14, d.hp, { fontSize:"9px", color:"#ff6b6b", fontStyle:"bold" }).setOrigin(0.5);
+    const mob = { sprite:s, type, data:d, hp:d.hp, maxHp:d.hp, hpTag, lastAttack:0 };
+    this.mobs.push(mob); this.physics.add.collider(s, this.obstacles); return mob;
   }
-
   setupJoystick() {
-    this.joy = { active: false, dx: 0, dy: 0, cx: 0, cy: 0 };
-    const jEl = document.getElementById("joystick");
-    const sEl = document.getElementById("stick");
+    this.joy = { active:false, dx:0, dy:0, cx:0, cy:0 };
+    const jEl = document.getElementById("joystick"), sEl = document.getElementById("stick");
     const upd = (px, py) => {
-      const dx = px - this.joy.cx, dy = py - this.joy.cy;
-      const dist = Math.min(Math.hypot(dx, dy), 40);
-      const ang = Math.atan2(dy, dx);
-      const nx = Math.cos(ang) * dist, ny = Math.sin(ang) * dist;
-      sEl.style.left = (37 + nx) + "px";
-      sEl.style.top = (37 + ny) + "px";
-      this.joy.dx = nx / 40; this.joy.dy = ny / 40;
+      const dx = px-this.joy.cx, dy = py-this.joy.cy, dist = Math.min(Math.hypot(dx,dy), 38);
+      const ang = Math.atan2(dy,dx), nx = Math.cos(ang)*dist, ny = Math.sin(ang)*dist;
+      sEl.style.left = (35+nx)+"px"; sEl.style.top = (35+ny)+"px";
+      this.joy.dx = nx/38; this.joy.dy = ny/38;
     };
-    const start = (e) => {
-      e.preventDefault();
-      const r = jEl.getBoundingClientRect();
-      this.joy.cx = r.left + r.width / 2; this.joy.cy = r.top + r.height / 2;
-      this.joy.active = true;
-      const t = e.touches ? e.touches[0] : e;
-      upd(t.clientX, t.clientY);
-    };
-    const move = (e) => {
-      if (!this.joy.active) return;
-      e.preventDefault();
-      const t = e.touches ? e.touches[0] : e;
-      upd(t.clientX, t.clientY);
-    };
-    const end = () => {
-      this.joy.active = false; this.joy.dx = 0; this.joy.dy = 0;
-      sEl.style.left = "37px"; sEl.style.top = "37px";
-    };
-    jEl.addEventListener("touchstart", start, { passive: false });
-    jEl.addEventListener("touchmove", move, { passive: false });
-    jEl.addEventListener("touchend", end);
-    jEl.addEventListener("touchcancel", end);
-    jEl.addEventListener("mousedown", start);
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseup", end);
+    const start = (e) => { e.preventDefault(); const r = jEl.getBoundingClientRect();
+      this.joy.cx = r.left+r.width/2; this.joy.cy = r.top+r.height/2; this.joy.active = true;
+      const t = e.touches ? e.touches[0] : e; upd(t.clientX, t.clientY); };
+    const move = (e) => { if (!this.joy.active) return; e.preventDefault();
+      const t = e.touches ? e.touches[0] : e; upd(t.clientX, t.clientY); };
+    const end = () => { this.joy.active=false; this.joy.dx=0; this.joy.dy=0;
+      sEl.style.left="35px"; sEl.style.top="35px"; };
+    jEl.addEventListener("touchstart", start, { passive:false });
+    jEl.addEventListener("touchmove", move, { passive:false });
+    jEl.addEventListener("touchend", end); jEl.addEventListener("touchcancel", end);
+    jEl.addEventListener("mousedown", start); window.addEventListener("mousemove", move); window.addEventListener("mouseup", end);
   }
-
   setupButtons() {
-    document.getElementById("action-btn").addEventListener("touchstart", (e) => { e.preventDefault(); this.attack(); }, { passive: false });
+    document.getElementById("action-btn").addEventListener("touchstart", e => { e.preventDefault(); this.attack(); }, { passive:false });
     document.getElementById("action-btn").addEventListener("mousedown", () => this.attack());
-    document.getElementById("skill-btn").addEventListener("touchstart", (e) => { e.preventDefault(); this.useSkill(); }, { passive: false });
+    document.getElementById("skill-btn").addEventListener("touchstart", e => { e.preventDefault(); this.useSkill(); }, { passive:false });
     document.getElementById("skill-btn").addEventListener("mousedown", () => this.useSkill());
     document.getElementById("inv-btn").addEventListener("click", () => this.openInventory());
+    document.getElementById("map-btn").addEventListener("click", () => this.openMap());
   }
-
-  setupShop() {
-    document.getElementById("close-shop").addEventListener("click", () => {
-      document.getElementById("shop-overlay").classList.remove("active");
-      this.shopOpen = false;
-    });
-  }
-
-  setupInventory() {
-    document.getElementById("close-inv").addEventListener("click", () => {
-      document.getElementById("inv-overlay").classList.remove("active");
-      this.invOpen = false;
-    });
-  }
-
-  openShop(npc) {
-    this.shopOpen = true;
-    const overlay = document.getElementById("shop-overlay");
+  setupModals() {
+    document.getElementById("close-shop").addEventListener("click", () => { document.getElementById("shop-overlay").classList.remove("active"); this.shopOpen = false; });
+    document.getElementById("close-inv").addEventListener("click", () => { document.getElementById("inv-overlay").classList.remove("active"); this.invOpen = false; });
+    document.getElementById("close-map").addEventListener("click", () => { document.getElementById("map-overlay").classList.remove("active"); });
+    document.getElementById("tab-objs").addEventListener("click", () => this.renderInvTab("objs"));
+    document.getElementById("tab-equip").addEventListener("click", () => this.renderInvTab("equip"));
+    document.getElementById("tab-skills").addEventListener("click", () => this.renderInvTab("skills"));
+      }
+      openShop(npc) {
+    this.shopOpen = true; this.shopNpc = npc;
+    document.getElementById("shop-overlay").classList.add("active");
     document.getElementById("shop-title").textContent = "🏪 " + npc.data.name;
-    document.getElementById("shop-gold").textContent = saveData.coins.copper + " cobre";
-    const c = document.getElementById("shop-items");
-    c.innerHTML = "";
-    const items = SHOP_ITEMS[npc.data.type] || [];
+    this.renderShop();
+  }
+  renderShop() {
+    const npc = this.shopNpc, clsDiv = document.getElementById("shop-classes");
+    if (npc.data.type === "merchant") {
+      clsDiv.innerHTML = "";
+      Object.keys(CLASSES).forEach(k => {
+        const b = document.createElement("button");
+        b.className = "branch-btn" + (this.shopClassView === k ? " sel" : "");
+        b.textContent = CLASSES[k].icon + " " + CLASSES[k].name;
+        b.onclick = () => { this.shopClassView = k; this.renderShop(); };
+        clsDiv.appendChild(b);
+      });
+    } else clsDiv.innerHTML = "";
+    const c = document.getElementById("shop-items"); c.innerHTML = "";
+    let items = [];
+    if (npc.data.type === "merchant") {
+      items = WEAPONS.filter(w => w.class === this.shopClassView)
+        .concat(WEAPONS.filter(w => w.type === "offhand" && w.class === this.shopClassView))
+        .concat(ARMORS);
+    } else items = SHOP_ITEMS[npc.data.type] || [];
     items.forEach(item => {
-      const div = document.createElement("div");
-      div.className = "shop-item";
-      const priceStr = (item.coin === "copper" ? "🟤" : item.coin === "silver" ? "⚪" : item.coin === "gold" ? "🟡" : item.coin === "crystal" ? "🔵" : "🟣") + item.price;
-      div.innerHTML = `<div style="flex:1"><div class="title">${item.name}</div><div class="desc">${item.desc}</div></div><div class="price">${priceStr}</div>`;
+      const div = document.createElement("div"); div.className = "shop-item";
+      const sym = { copper:"🟤", silver:"⚪", gold:"🟡", crystal:"🔵", essence:"🟣" }[item.coin] || "🟤";
+      const locked = item.levelReq && saveData.level < item.levelReq;
+      const wrongClass = item.class && item.class !== saveData.class;
+      const canBuy = !locked && !wrongClass && saveData.coins[item.coin] >= item.price;
+      div.innerHTML = `<div style="flex:1"><b style="color:#${(item.color||0xffffff).toString(16).padStart(6,'0')}">${item.name}</b><br><small>${item.desc || ("Nv " + item.levelReq + (item.atk ? " · +" + item.atk + " Atk" : "") + (item.hpBonus ? " · +" + item.hpBonus + " HP" : "") + (item.bonus ? " · +" + item.bonus + " " + CLASSES[item.class].offhand : ""))}</small></div><div style="margin-right:5px">${sym}${item.price}</div>`;
       const btn = document.createElement("button");
-      btn.textContent = "Comprar";
-      btn.disabled = saveData.coins[item.coin] < item.price;
-      btn.addEventListener("click", () => this.buyItem(item, npc));
-      div.appendChild(btn);
-      c.appendChild(div);
+      btn.textContent = locked ? "🔒 Nv " + item.levelReq : (wrongClass ? "Otra clase" : "Comprar");
+      btn.disabled = !canBuy;
+      btn.onclick = () => this.buyItem(item);
+      div.appendChild(btn); c.appendChild(div);
     });
-    overlay.classList.add("active");
   }
-
-  buyItem(item, npc) {
+  buyItem(item) {
     if (saveData.coins[item.coin] < item.price) return;
-    saveData.coins[item.coin] -= item.price;
-    normalizeCoins();
-    if (item.effect === "atk") {
-      this.playerAtkBonus += item.value;
-      this.showToast("⚔️ +" + item.value + " Ataque");
-    } else if (item.effect === "maxHp") {
-      this.playerMaxHp += item.value;
-      this.playerHp = Math.min(this.playerMaxHp, this.playerHp + item.value);
-      this.showToast("❤️ +" + item.value + " Vida");
-    } else if (item.effect === "heal") {
-      this.playerHp = Math.min(this.playerMaxHp, this.playerHp + item.value);
-      this.showToast("💚 +" + item.value + " HP");
-    } else if (item.effect === "legend") {
-      this.playerAtkBonus += 30; this.playerMaxHp += 150; this.playerHp = this.playerMaxHp;
-      this.showToast("🌟 ¡Fórmula Legendaria!");
+    saveData.coins[item.coin] -= item.price; normalizeCoins();
+    if (item.type === "weapon" || item.type === "offhand" || item.type === "armor") {
+      if (!addItemToInventory(item)) { this.showToast("🎒 Inventario lleno"); return; }
+      this.showToast("📦 " + item.name + " comprado");
+    } else {
+      if (item.effect === "atk") { saveData.atkBonus += item.value; this.showToast("⚔️ +" + item.value + " Ataque"); }
+      else if (item.effect === "maxHp") { saveData.hpBonus += item.value; this.showToast("❤️ +" + item.value + " Vida"); }
+      else if (item.effect === "heal") { this.playerHp = Math.min(this.playerMaxHp, this.playerHp + item.value); this.showToast("💚 +" + item.value + " HP"); }
+      else if (item.effect === "legend") { saveData.atkBonus += 30; saveData.hpBonus += 150; this.showToast("🌟 ¡Fórmula Legendaria!"); }
+      recalcStats(); this.playerMaxHp = saveData.maxHp;
     }
-    this.updateHUD();
-    this.updateCoinsHUD();
-    this.openShop(npc);
+    this.updateHUD(); this.updateCoinsHUD(); this.renderShop();
   }
-
   openInventory() {
     this.invOpen = true;
-    const overlay = document.getElementById("inv-overlay");
-    const grid = document.getElementById("inv-grid");
-    grid.innerHTML = "";
-    for (let i = 0; i < 64; i++) {
-      const slot = document.createElement("div");
-      slot.className = "inv-slot";
-      const it = saveData.inventory[i];
-      if (it) {
-        slot.textContent = it.icon || "❓";
-        if (it.qty && it.qty > 1) {
-          const q = document.createElement("div");
-          q.className = "qty";
-          q.textContent = it.qty;
-          slot.appendChild(q);
-        }
-        slot.addEventListener("click", () => {
-          if (it.effect === "heal") {
-            this.playerHp = Math.min(this.playerMaxHp, this.playerHp + it.value);
-            it.qty = (it.qty || 1) - 1;
-            if (it.qty <= 0) saveData.inventory[i] = null;
-            this.showToast("💚 +" + it.value + " HP");
-            this.updateHUD();
-            this.openInventory();
-          }
-        });
-      }
-      grid.appendChild(slot);
-    }
-    overlay.classList.add("active");
+    document.getElementById("inv-overlay").classList.add("active");
+    this.renderInvTab("objs");
   }
-
+  renderInvTab(tab) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tab).classList.add("active");
+    const c = document.getElementById("inv-content"); c.innerHTML = "";
+    if (tab === "objs") {
+      const grid = document.createElement("div"); grid.id = "inv-grid";
+      for (let i=0; i<64; i++) {
+        const slot = document.createElement("div"); slot.className = "inv-slot";
+        const it = saveData.inventory[i];
+        if (it) {
+          slot.textContent = it.icon || "📦";
+          if (it.qty > 1) { const q = document.createElement("div"); q.className="qty"; q.textContent=it.qty; slot.appendChild(q); }
+          slot.onclick = () => {
+            if (it.type === "weapon" || it.type === "offhand" || it.type === "armor") {
+              if (!canEquip(it)) { this.showToast(it.levelReq && saveData.level < it.levelReq ? "🔒 Necesitas Nv " + it.levelReq : "❌ No puedes usar esto"); return; }
+              const prev = saveData.equipped[it.type];
+              saveData.equipped[it.type] = it; saveData.inventory[i] = prev || null;
+              recalcStats(); this.playerMaxHp = saveData.maxHp;
+              this.showToast("✅ Equipado: " + it.name); this.renderInvTab("objs");
+              this.scene.restart(); return;
+            }
+          };
+        }
+        grid.appendChild(slot);
+      }
+      c.appendChild(grid);
+    } else if (tab === "equip") {
+      const eq = saveData.equipped;
+      c.innerHTML = `<div class="skill-bar-wrap"><b>🗡️ Arma:</b> ${eq.weapon ? eq.weapon.name + " (+" + eq.weapon.atk + " Atk)" : "Ninguna"}</div>
+        <div class="skill-bar-wrap"><b>🛡️ Secundaria:</b> ${eq.offhand ? eq.offhand.name : "Ninguna"}</div>
+        <div class="skill-bar-wrap"><b>👕 Armadura:</b> ${eq.armor ? eq.armor.name + " (+" + eq.armor.hpBonus + " HP)" : "Ninguna"}</div>
+        <div class="skill-bar-wrap"><b>📊 Stats:</b> Ataque base: ${CLASSES[saveData.class].atk} + Equipo: ${(eq.weapon?eq.weapon.atk:0)+saveData.atkBonus} · Vida máx: ${this.playerMaxHp}</div>`;
+    } else if (tab === "skills") {
+      const safe = this.isInSafeZone();
+      const s = saveData.skills;
+      const br = CLASSES[saveData.class].branches;
+      c.innerHTML = `<div class="skill-bar-wrap"><b>⚔️ Ataque (Nv ${s.atkLv})</b> ${s.atk}/100<div class="skill-bar"><div class="skill-bar-fill" style="width:${s.atk}%"></div></div></div>
+        <div class="skill-bar-wrap"><b>🛡️ Defensa (Nv ${s.defLv})</b> ${s.def}/50<div class="skill-bar"><div class="skill-bar-fill" style="width:${(s.def/50)*100}%"></div></div></div>
+        <div class="skill-bar-wrap"><b>🌳 Rama actual:</b> ${br[saveData.branch]} ${safe ? "(Zona Segura ✅)" : "(Solo cambia en zona segura ❌)"}<br>
+        ${br.map((b,i) => `<button class="branch-btn ${saveData.branch===i?'sel':''}" onclick="currentScene.setBranch(${i})">${b}</button>`).join("")}</div>`;
+    }
+  }
+  setBranch(idx) {
+    if (!this.isInSafeZone()) { this.showToast("❌ Solo puedes cambiar rama en Zona Segura"); return; }
+    saveData.branch = idx; this.showToast("🌳 Rama cambiada: " + CLASSES[saveData.class].branches[idx]);
+    this.renderInvTab("skills");
+  }
+  openMap() {
+    document.getElementById("map-overlay").classList.add("active");
+    const cv = document.getElementById("world-map"), ctx = cv.getContext("2d");
+    ctx.fillStyle = "#0b1a12"; ctx.fillRect(0,0,320,240);
+    ctx.fillStyle = "#7f8c8d"; ctx.fillRect(110, 70, 100, 100);
+    ctx.fillStyle = "#2d6a4f"; ctx.fillRect(114, 74, 92, 92);
+    ctx.fillStyle = "#5dade2"; ctx.beginPath(); ctx.arc(160,120,10,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("🏰 Luminaria", 160, 62);
+    ctx.fillText("⬆️ N", 160, 20); ctx.fillText("⬇️ S", 160, 230);
+    ctx.fillText("⬅️ O", 40, 120); ctx.fillText("➡️ E", 280, 120);
+    const px = 110 + ((this.player.x/TILE - 7)/36)*100;
+    const py = 70 + ((this.player.y/TILE - 7)/26)*100;
+    ctx.fillStyle = "#ff3333"; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fill();
+  }
   attack() {
     if (this.attackCooldown > 0) return;
     this.attackCooldown = 0.8;
-    const cls = CLASSES[saveData.class];
-    animateAttack(this.player);
+    const cls = CLASSES[saveData.class]; animateAttack(this.player);
+    const totalAtk = saveData.baseAtk || cls.atk;
     let closest = null, minDist = cls.range + 20;
-    this.mobs.forEach(mob => {
-      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, mob.sprite.x, mob.sprite.y);
-      if (d < minDist) { minDist = d; closest = mob; }
-    });
+    this.mobs.forEach(m => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,m.sprite.x,m.sprite.y); if (d<minDist) { minDist=d; closest=m; } });
     if (closest) {
-      if (cls.range > 100) {
-        createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => {
-          this.damageMob(closest, cls.atk + this.playerAtkBonus);
-        });
-      } else {
-        this.damageMob(closest, cls.atk + this.playerAtkBonus);
-      }
+      if (this.isInSafeZone()) { this.showToast("🛡️ No puedes atacar en Zona Segura"); return; }
+      if (cls.range > 100) createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => this.damageMob(closest, totalAtk));
+      else this.damageMob(closest, totalAtk);
+      saveData.skills.atk++; if (saveData.skills.atk >= 100) { saveData.skills.atk = 0; saveData.skills.atkLv++; saveData.atkBonus += 2; this.showToast("📈 ¡Ataque subió a Nv " + saveData.skills.atkLv + "!"); }
       return;
     }
-    this.npcSprites.forEach(npc => {
-      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.sprite.x, npc.sprite.y);
-      if (d < 60 && !this.shopOpen) this.openShop(npc);
-    });
+    this.npcSprites.forEach(npc => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,npc.sprite.x,npc.sprite.y); if (d < 60 && !this.shopOpen) this.openShop(npc); });
     if (!this.isUnderground) {
-      const hd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 10 * TILE, 26 * TILE);
-      if (hd < 50) { this.goUnderground(); return; }
+      const hd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 12*TILE, 28*TILE);
+      if (hd < 50) { saveData.zone = "underground"; this.saveGame(); this.scene.restart(); return; }
     } else {
-      const sd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 5 * TILE, 5 * TILE);
-      if (sd < 50) { this.goVillage(); return; }
-      if (!this.chestLooted) {
-        const cd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 44 * TILE, 38 * TILE);
-        if (cd < 50) {
-          this.chestLooted = true;
-          saveData.coins.gold += 1;
-          saveData.coins.silver += 50;
-          normalizeCoins();
-          addItemToInventory({ id: "pot3", name: "Poción Premium", icon: "🧪", qty: 2, stackable: true, effect: "heal", value: 200 });
-          this.showToast("📦 ¡Cofre abierto! +1 oro, +50 plata, 2 pociones");
-          this.updateCoinsHUD();
-        }
-      }
+      const sd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 5*TILE, 5*TILE);
+      if (sd < 50) { saveData.zone = "village"; saveData.x = 12; saveData.y = 28; this.saveGame(); this.scene.restart(); return; }
     }
   }
-
   useSkill() {
     if (this.skillCooldown > 0) return;
-    const cls = CLASSES[saveData.class];
-    this.skillCooldown = cls.skillCd;
-    if (cls.skillType === "heal") {
-      this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 30);
-      this.showToast("✨ " + cls.skill + ": +30 HP");
-      this.updateHUD();
-      return;
-    }
+    const cls = CLASSES[saveData.class]; this.skillCooldown = cls.skillCd;
+    if (cls.skillType === "heal") { this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 30); this.showToast("✨ +30 HP"); this.updateHUD(); return; }
+    if (this.isInSafeZone()) { this.showToast("🛡️ Zona Segura"); return; }
     let closest = null, minDist = cls.skillRange;
-    this.mobs.forEach(mob => {
-      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, mob.sprite.x, mob.sprite.y);
-      if (d < minDist) { minDist = d; closest = mob; }
-    });
+    this.mobs.forEach(m => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,m.sprite.x,m.sprite.y); if (d<minDist) { minDist=d; closest=m; } });
     if (closest) {
-      if (cls.skillType === "ranged") {
-        createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => {
-          this.damageMob(closest, cls.skillDmg + this.playerAtkBonus);
-          if (cls.name === "Nigromante") this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 10);
-          this.updateHUD();
-        });
-      } else {
-        this.damageMob(closest, cls.skillDmg + this.playerAtkBonus);
-      }
+      const dmg = cls.skillDmg + saveData.atkBonus;
+      if (cls.skillType === "ranged") createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => this.damageMob(closest, dmg));
+      else this.damageMob(closest, dmg);
       this.showToast(cls.skill + "!");
     } else this.showToast("No hay enemigos cerca");
-    this.updateHUD();
   }
-
-  goUnderground() {
-    saveData.zone = "underground";
-    saveData.x = 5; saveData.y = 5;
-    this.saveGame();
-    this.scene.restart();
-  }
-
-  goVillage() {
-    saveData.zone = "village";
-    saveData.x = 10; saveData.y = 26;
-    this.saveGame();
-    this.scene.restart();
-  }
-
   damageMob(mob, dmg) {
-    mob.hp -= dmg;
-    mob.hpTag.setText(Math.max(0, mob.hp));
-    this.showToast("-" + dmg);
+    mob.hp -= dmg; mob.hpTag.setText(Math.max(0, mob.hp)); this.showToast("-" + dmg);
     this.tweens.add({ targets: mob.sprite, alpha: 0.5, duration: 80, yoyo: true });
     if (mob.hp <= 0) this.killMob(mob);
   }
-
   killMob(mob) {
     const d = mob.data;
     this.playerXp += d.xp;
-    const drops = d.drops || {};
-    Object.keys(drops).forEach(coin => {
-      const [min, max] = drops[coin];
-      if (max === 0) return;
-      const amount = Math.floor(Math.random() * (max - min + 1)) + min;
-      if (amount > 0) saveData.coins[coin] += amount;
+    Object.keys(d.drops || {}).forEach(coin => {
+      const [min, max] = d.drops[coin]; if (max === 0) return;
+      const amt = Math.floor(Math.random()*(max-min+1))+min;
+      if (amt > 0) saveData.coins[coin] += amt;
     });
     normalizeCoins();
     while (this.playerXp >= this.playerXpNext) {
-      this.playerXp -= this.playerXpNext;
-      this.playerLevel++;
-      this.playerXpNext = Math.floor(this.playerXpNext * 1.5);
-      this.playerMaxHp += 20;
-      this.playerHp = this.playerMaxHp;
+      this.playerXp -= this.playerXpNext; this.playerLevel++;
+      saveData.hpBonus += 20; recalcStats(); this.playerMaxHp = saveData.maxHp; this.playerHp = this.playerMaxHp;
+      this.playerXpNext = xpForLevel(this.playerLevel);
       this.showToast("🎉 ¡Nivel " + this.playerLevel + "!");
     }
-    const matIcons = { rat_small: "🦴", slime_small: "🟢", bat_small: "🦇", rat_giant: "🦴", skeleton: "💀", spider: "🕸️", dark_slime: "🟣" };
-    if (Math.random() < 0.4) {
-      addItemToInventory({ id: "mat_" + mob.type, name: "Material de " + d.name, icon: matIcons[mob.type] || "📦", qty: 1, stackable: true });
-    }
-    mob.sprite.destroy();
-    mob.hpTag.destroy();
+    mob.sprite.destroy(); mob.hpTag.destroy();
     this.mobs = this.mobs.filter(m => m !== mob);
-    this.updateHUD();
-    this.updateCoinsHUD();
+    this.updateHUD(); this.updateCoinsHUD();
   }
-
+  applyDeathPenalty() {
+    const penalty = Math.round(xpForLevel(this.playerLevel) * 0.125);
+    if (this.playerXp >= penalty) { this.playerXp -= penalty; this.showToast("💀 -" + penalty + " XP"); }
+    else if (this.playerLevel > 1) {
+      this.playerLevel--; this.playerXp = 0; saveData.hpBonus = Math.max(0, saveData.hpBonus - 20);
+      recalcStats(); this.playerMaxHp = saveData.maxHp; this.playerXpNext = xpForLevel(this.playerLevel);
+      this.showToast("💀 ¡Bajaste a Nivel " + this.playerLevel + "!");
+    } else { this.playerXp = 0; this.showToast("💀 Perdiste toda tu XP"); }
+    const lostC = Math.floor(saveData.coins.copper * 0.1); saveData.coins.copper -= lostC;
+    this.playerHp = this.playerMaxHp;
+    this.updateHUD(); this.updateCoinsHUD();
+  }
   showToast(msg) {
-    const t = document.getElementById("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+    const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
   }
-
   updateHUD() {
     const cls = CLASSES[saveData.class];
     document.getElementById("hud-name").textContent = saveData.name;
     document.getElementById("hud-class").textContent = "Nv " + this.playerLevel + " · " + cls.icon + " " + cls.name;
-    document.getElementById("hud-hp").textContent = Math.max(0, this.playerHp) + "/" + this.playerMaxHp;
-    document.getElementById("hud-xp").textContent = this.playerXp + "/" + this.playerXpNext;
-    document.getElementById("hp-bar").style.width = (Math.max(0, this.playerHp) / this.playerMaxHp * 100) + "%";
-    document.getElementById("xp-bar").style.width = (this.playerXp / this.playerXpNext * 100) + "%";
-    document.getElementById("hud-zone").textContent = this.isUnderground ? "Subsuelo" : "Aldea";
+    document.getElementById("hud-hp").textContent = Math.max(0, Math.round(this.playerHp)) + "/" + Math.round(this.playerMaxHp);
+    document.getElementById("hud-xp").textContent = Math.round(this.playerXp) + "/" + this.playerXpNext;
+    document.getElementById("hp-bar").style.width = (Math.max(0, this.playerHp)/this.playerMaxHp*100) + "%";
+    document.getElementById("xp-bar").style.width = (this.playerXp/this.playerXpNext*100) + "%";
+    document.getElementById("hud-zone").textContent = this.isUnderground ? "Subsuelo" : "Luminaria";
+    document.getElementById("safe-badge").style.display = this.isInSafeZone() ? "inline-block" : "none";
   }
-
   updateCoinsHUD() {
     const c = saveData.coins;
     document.getElementById("coin-copper").textContent = "🟤 " + c.copper;
     document.getElementById("coin-silver").textContent = "⚪ " + c.silver;
     document.getElementById("coin-gold").textContent = "🟡 " + c.gold;
-    const cry = document.getElementById("coin-crystal");
-    const ess = document.getElementById("coin-essence");
-    cry.style.display = c.crystal > 0 ? "block" : "none";
-    ess.style.display = c.essence > 0 ? "block" : "none";
-    cry.textContent = "🔵 " + c.crystal;
-    ess.textContent = "🟣 " + c.essence;
+    document.getElementById("coin-crystal").style.display = c.crystal > 0 ? "block" : "none";
+    document.getElementById("coin-crystal").textContent = "🔵 " + c.crystal;
+    document.getElementById("coin-essence").style.display = c.essence > 0 ? "block" : "none";
+    document.getElementById("coin-essence").textContent = "🟣 " + c.essence;
   }
-
   saveGame() {
-    saveData.hp = this.playerHp;
-    saveData.maxHp = this.playerMaxHp;
-    saveData.level = this.playerLevel;
-    saveData.xp = this.playerXp;
-    saveData.xpNext = this.playerXpNext;
-    saveData.atkBonus = this.playerAtkBonus;
-    if (!this.isUnderground) {
-      saveData.x = Math.round(this.player.x / TILE);
-      saveData.y = Math.round(this.player.y / TILE);
-    }
-    try { localStorage.setItem("aetheria_save", JSON.stringify(saveData)); } catch (e) {}
+    saveData.hp = this.playerHp; saveData.level = this.playerLevel; saveData.xp = this.playerXp;
+    if (!this.isUnderground) { saveData.x = Math.round(this.player.x/TILE); saveData.y = Math.round(this.player.y/TILE); }
+    try { localStorage.setItem("aetheria_save", JSON.stringify(saveData)); } catch(e) {}
   }
-
   update(time, delta) {
-    const dt = delta / 1000;
+    const dt = delta/1000;
     if (this.attackCooldown > 0) this.attackCooldown -= dt;
     if (this.skillCooldown > 0) this.skillCooldown -= dt;
     document.getElementById("skill-btn").classList.toggle("cooldown", this.skillCooldown > 0);
-    const speed = 180;
-    let vx = 0, vy = 0;
-    if (this.joy.active && !this.shopOpen && !this.invOpen) {
-      vx = this.joy.dx * speed; vy = this.joy.dy * speed;
-    } else if (this.keys && !this.shopOpen && !this.invOpen) {
-      if (this.keys.A.isDown || this.keys.LEFT.isDown) vx -= speed;
-      if (this.keys.D.isDown || this.keys.RIGHT.isDown) vx += speed;
-      if (this.keys.W.isDown || this.keys.UP.isDown) vy -= speed;
-      if (this.keys.S.isDown || this.keys.DOWN.isDown) vy += speed;
+    const speed = 180; let vx = 0, vy = 0;
+    if (this.joy.active && !this.shopOpen && !this.invOpen) { vx = this.joy.dx*speed; vy = this.joy.dy*speed; }
+    else if (this.keys && !this.shopOpen && !this.invOpen) {
+      if (this.keys.A.isDown||this.keys.LEFT.isDown) vx -= speed;
+      if (this.keys.D.isDown||this.keys.RIGHT.isDown) vx += speed;
+      if (this.keys.W.isDown||this.keys.UP.isDown) vy -= speed;
+      if (this.keys.S.isDown||this.keys.DOWN.isDown) vy += speed;
     }
     this.player.body.setVelocity(vx, vy);
     animateCharacter(this.player, dt, vx, vy);
-    this.nameTag.setPosition(this.player.x, this.player.y - 35);
-
+    this.nameTag.setPosition(this.player.x, this.player.y-35);
+    const safe = this.isInSafeZone();
     this.mobs.forEach(mob => {
       const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, mob.sprite.x, mob.sprite.y);
-      if (dist < 150 && !this.shopOpen && !this.invOpen) {
-        const angle = Math.atan2(this.player.y - mob.sprite.y, this.player.x - mob.sprite.x);
-        mob.sprite.body.setVelocity(Math.cos(angle) * mob.data.speed, Math.sin(angle) * mob.data.speed);
+      if (dist < 150 && !safe) {
+        const ang = Math.atan2(this.player.y - mob.sprite.y, this.player.x - mob.sprite.x);
+        mob.sprite.body.setVelocity(Math.cos(ang)*mob.data.speed, Math.sin(ang)*mob.data.speed);
         if (dist < 35 && time - mob.lastAttack > 1000) {
-          mob.lastAttack = time;
-          this.playerHp -= mob.data.atk;
-          this.showToast("¡" + mob.data.name + " te atacó! -" + mob.data.atk + " HP");
+          mob.lastAttack = time; this.playerHp -= mob.data.atk;
+          saveData.skills.def++; if (saveData.skills.def >= 50) { saveData.skills.def = 0; saveData.skills.defLv++; saveData.hpBonus += 3; recalcStats(); this.showToast("🛡️ ¡Defensa subió a Nv " + saveData.skills.defLv + "!"); }
+          this.showToast("¡" + mob.data.name + " te atacó! -" + mob.data.atk);
           if (this.playerHp <= 0) {
-            const lost = Math.floor(saveData.coins.copper * 0.1);
-            saveData.coins.copper -= lost;
-            this.playerHp = this.playerMaxHp;
-            if (this.isUnderground) { saveData.zone = "village"; saveData.x = 22; saveData.y = 18; this.scene.restart(); return; }
-            this.player.x = 22 * TILE; this.player.y = 18 * TILE;
-            this.showToast("💀 Perdiste " + lost + " cobre");
-            this.updateCoinsHUD();
+            this.applyDeathPenalty();
+            if (this.isUnderground) { saveData.zone = "village"; saveData.x = 25; saveData.y = 20; this.saveGame(); this.scene.restart(); return; }
+            this.player.x = 25*TILE; this.player.y = 20*TILE;
           }
           this.updateHUD();
         }
       } else mob.sprite.body.setVelocity(0, 0);
       mob.hpTag.setPosition(mob.sprite.x, mob.sprite.y - mob.data.size - 14);
     });
-
-    document.getElementById("hud-pos").textContent = Math.round(this.player.x / TILE) + "," + Math.round(this.player.y / TILE);
-    if (Math.floor(time / 1000) % 5 === 0 && this.lastSave !== Math.floor(time / 1000)) {
-      this.lastSave = Math.floor(time / 1000);
-      this.saveGame();
-    }
+    document.getElementById("hud-pos").textContent = Math.round(this.player.x/TILE) + "," + Math.round(this.player.y/TILE);
+    if (Math.floor(time/1000)%5===0 && this.lastSave !== Math.floor(time/1000)) { this.lastSave = Math.floor(time/1000); this.saveGame(); }
   }
 }
-
 function initStartScreen() {
   const grid = document.getElementById("class-grid");
   Object.keys(CLASSES).forEach(key => {
-    const cls = CLASSES[key];
-    const btn = document.createElement("button");
+    const cls = CLASSES[key], btn = document.createElement("button");
     btn.className = "class-btn";
-    btn.innerHTML = `<span class="icon">${cls.icon}</span>${cls.name}<span class="elem">${cls.range > 100 ? "Ranged" : "Melee"}</span>`;
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".class-btn").forEach(b => b.classList.remove("selected"));
-      btn.classList.add("selected");
-      selectedClass = key;
-      checkStart();
-    });
+    btn.innerHTML = `<span class="icon">${cls.icon}</span>${cls.name}<span class="elem">${cls.range>100?"Ranged":"Melee"}</span>`;
+    btn.onclick = () => { document.querySelectorAll(".class-btn").forEach(b => b.classList.remove("selected")); btn.classList.add("selected"); selectedClass = key; checkStart(); };
     grid.appendChild(btn);
   });
   document.getElementById("name-input").addEventListener("input", checkStart);
   document.getElementById("start-btn").addEventListener("click", startGame);
 }
-
-function checkStart() {
-  document.getElementById("start-btn").disabled = !(document.getElementById("name-input").value.trim().length > 0 && selectedClass);
-}
-
+function checkStart() { document.getElementById("start-btn").disabled = !(document.getElementById("name-input").value.trim().length>0 && selectedClass); }
 function startGame() {
   playerName = document.getElementById("name-input").value.trim();
   try {
@@ -1003,28 +859,14 @@ function startGame() {
     if (saved) {
       const data = JSON.parse(saved);
       if (data.name === playerName && data.class === selectedClass) saveData = Object.assign(saveData, data);
-      else {
-        const cls = CLASSES[selectedClass];
-        saveData = { name: playerName, class: selectedClass, level: 1, xp: 0, xpNext: 100, hp: cls.hp, maxHp: cls.hp, atkBonus: 0, x: 22, y: 18, zone: "village", coins: { copper: 100, silver: 0, gold: 0, crystal: 0, essence: 0 }, inventory: new Array(64).fill(null) };
-      }
-    } else {
-      const cls = CLASSES[selectedClass];
-      saveData = { name: playerName, class: selectedClass, level: 1, xp: 0, xpNext: 100, hp: cls.hp, maxHp: cls.hp, atkBonus: 0, x: 22, y: 18, zone: "village", coins: { copper: 100, silver: 0, gold: 0, crystal: 0, essence: 0 }, inventory: new Array(64).fill(null) };
-    }
-  } catch (e) {}
+      else { const cls = CLASSES[selectedClass]; saveData = { name:playerName, class:selectedClass, level:1, xp:0, hp:cls.hp, maxHp:cls.hp, baseMaxHp:cls.hp, atkBonus:0, hpBonus:0, x:25, y:20, zone:"village", branch:0, coins:{copper:100,silver:0,gold:0,crystal:0,essence:0}, inventory:new Array(64).fill(null), equipped:{weapon:null,offhand:null,armor:null}, skills:{atk:0,atkLv:1,def:0,defLv:1,main:0,mainLv:1} }; }
+    } else { const cls = CLASSES[selectedClass]; saveData = { name:playerName, class:selectedClass, level:1, xp:0, hp:cls.hp, maxHp:cls.hp, baseMaxHp:cls.hp, atkBonus:0, hpBonus:0, x:25, y:20, zone:"village", branch:0, coins:{copper:100,silver:0,gold:0,crystal:0,essence:0}, inventory:new Array(64).fill(null), equipped:{weapon:null,offhand:null,armor:null}, skills:{atk:0,atkLv:1,def:0,defLv:1,main:0,mainLv:1} }; }
+  } catch(e) {}
   document.getElementById("start-screen").style.display = "none";
   document.getElementById("game").style.display = "block";
-  game = new Phaser.Game({
-    type: Phaser.AUTO, parent: "game",
-    width: window.innerWidth, height: window.innerHeight,
-    scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
-    physics: { default: "arcade", arcade: { debug: false } },
-    scene: [WorldScene]
-  });
+  game = new Phaser.Game({ type:Phaser.AUTO, parent:"game", width:window.innerWidth, height:window.innerHeight, scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH}, physics:{default:"arcade",arcade:{debug:false}}, scene:[WorldScene] });
 }
-
 initStartScreen();
 </script>
 </body>
 </html>
-        
