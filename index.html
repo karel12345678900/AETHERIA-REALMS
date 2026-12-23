@@ -1002,6 +1002,148 @@ WorldScene.prototype.update = function(time, delta) {
   });
 };
 // ===== FIN =====
+  // ===== PARCHE v3.0: FIX NIGROMANTE + ESTÉTICA 1 =====
+CLASSES.necromancer.atk = 6;
+CLASSES.necromancer.skillDmg = 16;
+
+function floatDmg(scene, x, y, txt, color) {
+  const t = scene.add.text(x, y - 10, txt, { fontSize: "12px", color: color || "#ffffff", fontStyle: "bold" }).setOrigin(0.5).setDepth(30);
+  scene.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 700, onComplete: () => t.destroy() });
+}
+
+function hitBurst(scene, x, y, color) {
+  for (let i = 0; i < 6; i++) {
+    const p = scene.add.circle(x, y, 3, color || 0xffffff).setDepth(25);
+    const ang = Math.random() * Math.PI * 2, dist = 15 + Math.random() * 20;
+    scene.tweens.add({
+      targets: p, x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist,
+      alpha: 0, scale: 0.3, duration: 300 + Math.random() * 200,
+      onComplete: () => p.destroy()
+    });
+  }
+}
+
+// Mejora visual del mapa: flores, troncos y copas bonitas
+const _oldCreateV3 = WorldScene.prototype.create;
+WorldScene.prototype.create = function() {
+  _oldCreateV3.call(this);
+  if (this.player) {
+    this.player.setDepth(10);
+    this.nameTag.setDepth(11);
+    this.playerShadow = this.add.ellipse(this.player.x, this.player.y + 14, 20, 8, 0x000000, 0.35).setDepth(2);
+  }
+  if (this.npcSprites) this.npcSprites.forEach(n => {
+    n.sprite.setDepth(10); n.tag.setDepth(11);
+    this.add.ellipse(n.sprite.x, n.sprite.y + 14, 20, 8, 0x000000, 0.35).setDepth(2);
+  });
+  if (this.mobs) this.mobs.forEach(m => {
+    m.sprite.setDepth(10); m.hpTag.setDepth(11);
+    m.shadow = this.add.ellipse(m.sprite.x, m.sprite.y + 12, m.data.size * 2.2, m.data.size * 0.8, 0x000000, 0.3).setDepth(2);
+  });
+
+  const g = this.add.graphics().setDepth(5);
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const t = this.MAP[y][x], px = x * TILE, py = y * TILE;
+      if (t === 0 && Math.random() < 0.12) {
+        const cols = [0xff6b9d, 0xffe66d, 0xffffff, 0xa29bfe];
+        g.fillStyle(cols[Math.floor(Math.random() * cols.length)], 0.9);
+        g.fillCircle(px + 8 + Math.random() * 16, py + 8 + Math.random() * 16, 2);
+      }
+      if (t === 1) {
+        g.fillStyle(0x5d4037, 1);
+        g.fillRect(px + 13, py + 16, 6, 12);
+        g.fillStyle(0x1b5e20, 1);
+        g.fillCircle(px + 16, py + 12, 13);
+        g.fillStyle(0x2e7d32, 1);
+        g.fillCircle(px + 12, py + 9, 7);
+        g.fillCircle(px + 21, py + 10, 6);
+      }
+    }
+  }
+};
+
+// Mejora al crear mobs: barra de vida visual + profundidad
+const _oldCreateMobV3 = WorldScene.prototype.createMob;
+WorldScene.prototype.createMob = function(type, x, y) {
+  const mob = _oldCreateMobV3.call(this, type, x, y);
+  if (mob && mob.sprite) {
+    mob.sprite.setDepth(10); mob.hpTag.setDepth(12);
+    mob.shadow = this.add.ellipse(mob.sprite.x, mob.sprite.y + mob.data.size, mob.data.size * 2.2, mob.data.size * 0.8, 0x000000, 0.3).setDepth(2);
+    mob.barBg = this.add.rectangle(mob.sprite.x, mob.sprite.y - mob.data.size - 10, 26, 4, 0x000000).setDepth(11);
+    mob.barFill = this.add.rectangle(mob.sprite.x - 13, mob.sprite.y - mob.data.size - 10, 26, 3, 0xe74c3c).setOrigin(0, 0.5).setDepth(12);
+  }
+  return mob;
+};
+
+// Daño con números flotantes y partículas
+WorldScene.prototype.damageMob = function(mob, dmg) {
+  if (mob.stunnedUntil && this.time.now < mob.stunnedUntil) dmg = Math.round(dmg * 1.25);
+  mob.hp -= dmg;
+  mob.hpTag.setText(Math.max(0, mob.hp));
+  floatDmg(this, mob.sprite.x, mob.sprite.y - 12, "-" + dmg, "#ff6b6b");
+  hitBurst(this, mob.sprite.x, mob.sprite.y, 0xffeb3b);
+  this.tweens.add({ targets: mob.sprite, alpha: 0.5, duration: 70, yoyo: true });
+  if (mob.barFill) {
+    const pct = Math.max(0, mob.hp / mob.maxHp);
+    mob.barFill.width = 26 * pct;
+  }
+  if (mob.hp <= 0) {
+    hitBurst(this, mob.sprite.x, mob.sprite.y, mob.data.color);
+    this.killMob(mob);
+  } else if (!mob._weakTriggered && mob.hp <= mob.maxHp * 0.3) {
+    mob._weakTriggered = true;
+    mob.stunnedUntil = this.time.now + 4000;
+    mob.hpTag.setText("💫 " + Math.max(0, mob.hp));
+    this.showToast("💫 ¡" + mob.data.name + " debilitado!");
+  }
+};
+
+// Ataque de mobs al jugador con número flotante y sacudida de cámara
+const _oldUpdateV3 = WorldScene.prototype.update;
+WorldScene.prototype.update = function(time, delta) {
+  _oldUpdateV3.call(this, time, delta);
+
+  if (this.playerShadow) { this.playerShadow.x = this.player.x; this.playerShadow.y = this.player.y + 14; }
+
+  if (this.mobs) this.mobs.forEach(mob => {
+    if (mob.shadow) { mob.shadow.x = mob.sprite.x; mob.shadow.y = mob.sprite.y + mob.data.size; }
+    if (mob.barBg) { mob.barBg.x = mob.sprite.x; mob.barBg.y = mob.sprite.y - mob.data.size - 10; }
+    if (mob.barFill) { mob.barFill.x = mob.sprite.x - 13; mob.barFill.y = mob.sprite.y - mob.data.size - 10; }
+    if (mob.sprite && mob.sprite.active && this.player) {
+      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, mob.sprite.x, mob.sprite.y);
+      if (d < 40 && !this.isInSafeZone() && time - (mob._lastVisHit || 0) > 1000 && time - mob.lastAttack < 100) {
+        mob._lastVisHit = time;
+        floatDmg(this, this.player.x, this.player.y - 20, "-" + mob.data.atk, "#ff4444");
+        this.cameras.main.shake(120, 0.008);
+      }
+    }
+  });
+
+  // Botón de re-invocar esbirro permanente en pestaña Skills
+  const c = document.getElementById("inv-content");
+  if (this.invOpen && saveData.class === "necromancer" && c && !document.getElementById("perm-minion-btn")) {
+    const box = document.createElement("div");
+    box.id = "perm-minion-box";
+    box.className = "skill-bar-wrap";
+    const permType = saveData.permanentSoul || "skeleton";
+    const hasPerm = this.minions && this.minions.some(m => m.isPermanent && m.sprite && m.sprite.active);
+    box.innerHTML = `<b>👑 Esbirro permanente:</b> ${MOBS[permType].name} ${hasPerm ? "✅" : "💀 caído"} `;
+    const btn = document.createElement("button");
+    btn.id = "perm-minion-btn";
+    btn.className = "branch-btn";
+    btn.textContent = hasPerm ? "Activo" : "Re-invocar";
+    btn.disabled = hasPerm;
+    btn.onclick = () => {
+      if (this.minions.some(m => m.isPermanent && m.sprite && m.sprite.active)) return;
+      this.spawnMinion(permType, true);
+      this.showToast("👑 " + MOBS[permType].name + " re-invocado");
+      box.remove(); this.renderInvTab("skills");
+    };
+    c.appendChild(box);
+  }
+};
+// ===== FIN PARCHE v3.0 =====
 </script>
 </body>
 </html>
