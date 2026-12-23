@@ -1763,6 +1763,70 @@ WorldScene.prototype.attack = function() {
   _oldAttackV5.call(this);
 };
 // ===== FIN BLOQUE 2 =====
+  // ===== PARCHE LUZ SUAVE (sin brillo blanco) =====
+const _oldCreateLuz = WorldScene.prototype.create;
+WorldScene.prototype.create = function() {
+  _oldCreateLuz.call(this);
+
+  // Ocultar luces aditivas viejas que lavaban la pantalla
+  if (this.playerLight) this.playerLight.setVisible(false);
+  if (this.nightOverlay) this.nightOverlay.setVisible(false);
+  if (this.children && this.children.list) {
+    this.children.list.forEach(o => {
+      if (o && o.texture && o.texture.key === "light_mask" && o !== this.playerLight) {
+        o.setVisible(false);
+      }
+    });
+  }
+
+  // Capa de oscuridad en coordenadas del mundo (respeta zoom y cámara)
+  const w = MAP_W * TILE, h = MAP_H * TILE;
+  this.lightRT = this.add.renderTexture(0, 0, w, h).setOrigin(0, 0).setDepth(10000);
+  this._lightImg = this.make.image({ key: "light_mask", add: false }).setOrigin(0.5);
+};
+
+const _oldUpdateLuz = WorldScene.prototype.update;
+WorldScene.prototype.update = function(time, delta) {
+  _oldUpdateLuz.call(this, time, delta);
+  if (!this.lightRT || !this.player) return;
+
+  let darkA = 0;
+  if (this.isUnderground) {
+    darkA = 0.55;
+  } else {
+    const hour = (this.dayNight !== undefined ? this.dayNight : 0.25) * 24;
+    if (hour >= 19 || hour < 5) darkA = 0.50;
+    else if (hour >= 17 && hour < 19) darkA = ((hour - 17) / 2) * 0.50;
+    else if (hour >= 5 && hour < 7) darkA = ((7 - hour) / 2) * 0.50;
+    else darkA = 0;
+  }
+
+  this.lightRT.clear();
+  if (darkA > 0.01) {
+    this.lightRT.fill(0x040814, darkA);
+
+    // Hueco de luz suave alrededor del jugador
+    this._lightImg.setScale(this.isUnderground ? 2.2 : 1.8);
+    this.lightRT.erase(this._lightImg, this.player.x, this.player.y);
+
+    // Luces pequeñas en NPCs de la aldea
+    if (!this.isUnderground && this.npcSprites) {
+      this._lightImg.setScale(1.2);
+      this.npcSprites.forEach(n => {
+        this.lightRT.erase(this._lightImg, n.sprite.x, n.sprite.y);
+      });
+    }
+
+    // Luces de antorchas en el subsuelo
+    if (this.isUnderground) {
+      this._lightImg.setScale(1.5);
+      [[18,8],[36,12],[42,28],[14,30]].forEach(([tx, ty]) => {
+        this.lightRT.erase(this._lightImg, tx * TILE, ty * TILE);
+      });
+    }
+  }
+};
+// ===== FIN PARCHE LUZ SUAVE =====
 </script>
 </body>
 </html>
