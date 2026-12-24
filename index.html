@@ -58,9 +58,16 @@
   .skill-bar-fill { height: 100%; background: #3498db; }
   .branch-btn { display: inline-block; padding: 5px 7px; border-radius: 6px; border: 1px solid #555; background: #0d0d1a; color: #fff; font-size: 10px; margin: 2px; cursor: pointer; }
   .branch-btn.sel { border-color: #f1c40f; background: #3d2b00; color: #f1c40f; }
+  #minimap-box { position: fixed; top: 128px; left: 8px; width: 78px; height: 78px; border-radius: 50%; border: 2px solid #7fe3ff; background: rgba(5,10,20,0.85); z-index: 15; overflow: hidden; box-shadow: 0 0 10px rgba(127,227,255,0.4); }
+  #minimap-canvas { width: 100%; height: 100%; }
+  #quest-box { position: fixed; top: 128px; right: 8px; width: 132px; background: rgba(18,22,40,0.92); border: 1px solid rgba(241,196,15,0.5); border-radius: 10px; padding: 6px 8px; z-index: 15; font-size: 9.5px; line-height: 1.35; color: #eee; }
+  #quest-box b { color: #f1c40f; font-size: 10px; display: block; margin-bottom: 2px; }
+  #sound-btn { position: fixed; top: 96px; right: 8px; width: 38px; height: 38px; background: rgba(241,196,15,0.85); border: 2px solid rgba(255,255,255,0.3); border-radius: 10px; z-index: 15; display: flex; justify-content: center; align-items: center; font-size: 17px; cursor: pointer; }
+  #mana-bar-wrap { display: none; margin-top: 4px; }
 </style>
 </head>
 <body>
+
 <div id="start-screen">
   <h1>⚔️ Aetheria Realms</h1>
   <p class="sub">Elige tu nombre y clase</p>
@@ -68,6 +75,7 @@
   <div class="class-grid" id="class-grid"></div>
   <button id="start-btn" disabled>Entrar al mundo</button>
 </div>
+
 <div id="game">
   <div id="hud">
     <div class="name" id="hud-name">Aventurero</div>
@@ -76,6 +84,7 @@
     <div class="bar"><div class="bar-fill-hp" id="hp-bar"></div></div>
     <div>XP: <span id="hud-xp">0/100</span></div>
     <div class="bar"><div class="bar-fill-xp" id="xp-bar"></div></div>
+    <div id="mana-bar-wrap"><div style="font-size:9px;color:#7fe3ff;">🔮 Maná: <span id="hud-mana">100</span></div><div class="bar"><div id="mana-bar" style="height:100%;background:#7fe3ff;"></div></div></div>
     <div id="hud-icons">🏠 <span id="safe-badge">🛡️ Zona Segura</span></div>
     <div style="font-size:9px;color:#aaa;">Pos: <span id="hud-pos">0,0</span> · <span id="hud-zone">Aldea</span></div>
   </div>
@@ -88,14 +97,19 @@
   </div>
   <div id="inv-btn" class="top-btn">🎒</div>
   <div id="map-btn" class="top-btn">🗺️</div>
+  <div id="minimap-box"><canvas id="minimap-canvas" width="156" height="156"></canvas></div>
+  <div id="quest-box"><b>📜 MISIÓN</b><span id="quest-text">Explorando...</span></div>
+  <div id="sound-btn">🔊</div>
   <div id="joystick"><div id="stick"></div></div>
   <div id="action-btn">⚔️</div>
   <div id="skill-btn">✨</div>
   <div id="toast"></div>
 </div>
+
 <div id="shop-overlay" class="overlay"><div class="panel"><h2 id="shop-title">Tienda</h2><div id="shop-classes" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px;"></div><div id="shop-items"></div><button class="close-btn" id="close-shop">Cerrar</button></div></div>
 <div id="inv-overlay" class="overlay"><div class="panel"><h2>🎒 Inventario</h2><div class="tabs"><div class="tab-btn active" id="tab-objs">Objetos</div><div class="tab-btn" id="tab-equip">Equipo</div><div class="tab-btn" id="tab-skills">Skills/Ramas</div></div><div id="inv-content"></div><button class="close-btn" id="close-inv">Cerrar</button></div></div>
 <div id="map-overlay" class="overlay"><div class="panel"><h2>🗺️ Mapa del Mundo</h2><canvas id="world-map" width="320" height="240" style="width:100%;border-radius:8px;border:1px solid #444;background:#0b1a12;"></canvas><div style="font-size:10px;color:#aaa;text-align:center;margin-top:6px;">🔴 Tu ubicación · 🏰 Luminaria</div><button class="close-btn" id="close-map">Cerrar</button></div></div>
+
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 <script>
 const TILE = 32, MAP_W = 55, MAP_H = 45;
@@ -107,25 +121,25 @@ const CLASSES = {
   mage:        { name:"Mago",       icon:"🧙", element:"thunder",color:0x9b59b6, armor:0x6c3483, hp:75,  atk:12, range:220, skill:"Rayo Arcano",      skillCd:3, skillDmg:44, skillType:"ranged", skillRange:250, offhand:"Libro",   branches:["Tormenta","Erudito","Teúrgo"] },
   arcanist:    { name:"Arcanista",  icon:"🔮", element:"fire",   color:0x3498db, armor:0x5dade2, hp:80,  atk:10, range:220, skill:"Bola de Fuego",    skillCd:3, skillDmg:38, skillType:"ranged", skillRange:250, offhand:"Orbe 2°", branches:["Pirotécnico","Cryomante","Vinculador"] },
   healer:      { name:"Sanador",    icon:"✨", element:"water",  color:0xf1c40f, armor:0xf9e79f, hp:100, atk:8,  range:80,  skill:"Ola Curativa",     skillCd:5, skillDmg:0,  skillType:"heal",   skillRange:0,   offhand:"Amuleto", branches:["Hierofante","Cruzado","Oráculo"] },
-  summoner:    { name:"Domador",  icon:"🐺", element:"earth",  color:0x27ae60, armor:0x52be80, hp:95,  atk:12, range:200, skill:"Roca Espiritual",  skillCd:4, skillDmg:32, skillType:"ranged", skillRange:250, offhand:"Tótem",   branches:["Señor Bestias","Cuidador","Medium"] },
-  necromancer: { name:"Nigromante", icon:"💀", element:"thunder",color:0x95a5a6, armor:0x566573, hp:90,  atk:14, range:200, skill:"Descarga Sombría", skillCd:4, skillDmg:34, skillType:"ranged", skillRange:250, offhand:"Calavera",branches:["Señor Muerte","Segador","Vinculador Oscuro"] }
+  summoner:    { name:"Domador",    icon:"🐾", element:"earth",  color:0x27ae60, armor:0x52be80, hp:95,  atk:12, range:200, skill:"Domar Bestia",     skillCd:2, skillDmg:0,  skillType:"summon", skillRange:250, offhand:"Tótem",   branches:["Señor Bestias","Cuidador","Medium"] },
+  necromancer: { name:"Nigromante", icon:"💀", element:"thunder",color:0x95a5a6, armor:0x566573, hp:90,  atk:6,  range:200, skill:"Descarga Sombría", skillCd:4, skillDmg:16, skillType:"ranged", skillRange:250, offhand:"Calavera",branches:["Señor Muerte","Segador","Vinculador Oscuro"] }
 };
 const MOBS = {
-  rat_small:   { name:"Rata Pútrida",       color:0x8b7355, hp:30,  atk:4,  speed:55, xp:25, size:7,  tier:1, zone:"village",   drops:{ copper:[1,3],   silver:[0,2] } },
-  slime_small: { name:"Slime Pequeño",      color:0x2ecc71, hp:50,  atk:6,  speed:35, xp:45, size:9,  tier:1, zone:"village",   drops:{ copper:[2,4],   silver:[0,5] } },
-  bat_small:   { name:"Murciélago Pequeño", color:0x6c3483, hp:40,  atk:8,  speed:85, xp:70, size:8,  tier:1, zone:"village",   drops:{ copper:[3,6],   silver:[0,8] } },
-  rat_giant:   { name:"Rata Gigante",       color:0x5d4037, hp:90,  atk:12, speed:65, xp:180, size:11, tier:2, zone:"underground", drops:{ copper:[8,15],  silver:[0,1] } },
-  spider:      { name:"Araña",              color:0x1a1a1a, hp:75,  atk:15, speed:80, xp:280, size:10, tier:2, zone:"underground", drops:{ copper:[10,18], silver:[1,2] } },
-  skeleton:    { name:"Esqueleto",          color:0xe8e8e0, hp:110, atk:18, speed:50, xp:420, size:11, tier:2, zone:"underground", drops:{ copper:[12,20], silver:[1,2], gold:[0,4] } },
-  dark_slime:  { name:"Slime Oscuro",       color:0x6c3483, hp:140, atk:22, speed:45, xp:600, size:12, tier:2, zone:"underground", drops:{ copper:[15,25], silver:[2,3], gold:[0,6] } }
+  rat_small:   { name:"Rata Pútrida",       color:0x8b7355, hp:30,  atk:4,  speed:55, xp:25,  size:7,  tier:1, zone:"village",     lvl:2,  drops:{ copper:[1,3],   silver:[0,2] } },
+  slime_small: { name:"Slime Pequeño",      color:0x2ecc71, hp:50,  atk:6,  speed:35, xp:45,  size:9,  tier:1, zone:"village",     lvl:3,  drops:{ copper:[2,4],   silver:[0,5] } },
+  bat_small:   { name:"Murciélago Pequeño", color:0x6c3483, hp:40,  atk:8,  speed:85, xp:70,  size:8,  tier:1, zone:"village",     lvl:4,  drops:{ copper:[3,6],   silver:[0,8] } },
+  rat_giant:   { name:"Rata Gigante",       color:0x5d4037, hp:90,  atk:12, speed:65, xp:180, size:11, tier:2, zone:"underground", lvl:12, drops:{ copper:[8,15],  silver:[0,1] } },
+  spider:      { name:"Araña",              color:0x1a1a1a, hp:75,  atk:15, speed:80, xp:280, size:10, tier:2, zone:"underground", lvl:14, drops:{ copper:[10,18], silver:[1,2] } },
+  skeleton:    { name:"Esqueleto",          color:0xe8e8e0, hp:110, atk:18, speed:50, xp:420, size:11, tier:2, zone:"underground", lvl:16, drops:{ copper:[12,20], silver:[1,2], gold:[0,4] } },
+  dark_slime:  { name:"Slime Oscuro",       color:0x6c3483, hp:140, atk:22, speed:45, xp:600, size:12, tier:2, zone:"underground", lvl:18, drops:{ copper:[15,25], silver:[2,3], gold:[0,6] } }
 };
   const TIERS = [
-  { lv:1,  name:"Bronce",    color:0xcd7f32, coin:"silver", wAtk:3,  oBonus:2,  aHp:10,  price:5  },
-  { lv:5,  name:"Hierro",    color:0xbdc3c7, coin:"silver", wAtk:8,  oBonus:5,  aHp:25,  price:15 },
-  { lv:10, name:"Esmeralda", color:0x27ae60, coin:"silver", wAtk:15, oBonus:10, aHp:50,  price:40 },
-  { lv:20, name:"Zafiro",    color:0x2980b9, coin:"gold",   wAtk:25, oBonus:18, aHp:100, price:1  },
-  { lv:30, name:"Púrpura",   color:0x8e44ad, coin:"gold",   wAtk:40, oBonus:30, aHp:150, price:3  },
-  { lv:40, name:"Dorado",    color:0xf1c40f, coin:"crystal",wAtk:60, oBonus:45, aHp:250, price:1  }
+  { lv:1,  name:"Bronce",    color:0xcd7f32, coin:"silver",  wAtk:3,  oBonus:2,  aHp:10,  price:5  },
+  { lv:5,  name:"Hierro",    color:0xbdc3c7, coin:"silver",  wAtk:8,  oBonus:5,  aHp:25,  price:15 },
+  { lv:10, name:"Esmeralda", color:0x27ae60, coin:"silver",  wAtk:15, oBonus:10, aHp:50,  price:40 },
+  { lv:20, name:"Zafiro",    color:0x2980b9, coin:"gold",    wAtk:25, oBonus:18, aHp:100, price:1  },
+  { lv:30, name:"Púrpura",   color:0x8e44ad, coin:"gold",    wAtk:40, oBonus:30, aHp:150, price:3  },
+  { lv:40, name:"Dorado",    color:0xf1c40f, coin:"crystal", wAtk:60, oBonus:45, aHp:250, price:1  }
 ];
 const WEAPON_NAMES = {
   guardian:    ["Espada del Recluta","Filo de Hierro Forjado","Hoja de la Guardia Esmeralda","Espada del Bastión de Zafiro","Mandoble de la Tormenta Púrpura","Espada del Juramento Dorado"],
@@ -172,17 +186,21 @@ const SHOP_ITEMS = {
     { id:"vital",  name:"Piedra Vital",     desc:"+80 Vida máx", price:4,  coin:"gold",    effect:"maxHp", value:80 },
     { id:"perg",   name:"Pergamino Raro",   desc:"Cura 200 HP",  price:4,  coin:"silver",  effect:"heal", value:200 },
     { id:"form",   name:"Fórmula Legendaria",desc:"+30 Atk, +150 HP", price:3, coin:"crystal", effect:"legend", value:1 },
-    { id:"esenc",  name:"Esencia Ancestral",desc:"Cura total + resurrección", price:2, coin:"essence", effect:"heal", value:9999 }
+    { id:"esenc",  name:"Esencia Ancestral",desc:"Cura total",   price:2,  coin:"essence", effect:"heal", value:9999 }
   ]
 };
 let game, currentScene, selectedClass = null, playerName = "";
 let saveData = {
-  name:"", class:"guardian", level:1, xp:0, hp:100, maxHp:100, baseMaxHp:150, atkBonus:0, hpBonus:0,
+  name:"", class:"guardian", level:1, xp:0, hp:100, maxHp:100, atkBonus:0, hpBonus:0,
   x:25, y:20, zone:"village", branch:0,
   coins:{ copper:100, silver:0, gold:0, crystal:0, essence:0 },
   inventory: new Array(64).fill(null),
   equipped:{ weapon:null, offhand:null, armor:null },
-  skills:{ atk:0, atkLv:1, def:0, defLv:1, main:0, mainLv:1 }
+  skills:{ atk:0, atkLv:1, def:0, defLv:1 },
+  souls:{}, permanentSoul:"skeleton",
+  tamedPet:null, tamedPets:[], petFainted:false,
+  mana:100, manaMax:100,
+  questKills:0, questDone:false
 };
 function xpForLevel(lv) { return 100 * lv * lv; }
 function normalizeCoins() {
@@ -199,26 +217,22 @@ function generateVillageMap() {
     for (let x = 0; x < MAP_W; x++) {
       let t = 0;
       if (x === 0 || y === 0 || x === MAP_W-1 || y === MAP_H-1) t = 1;
-      else if (y < 5 || y > 36 || x < 5 || x > 46) { if (Math.random() < 0.08) t = 1; }
+      else if ((y < 5 || y > 36 || x < 5 || x > 46) && Math.random() < 0.08) t = 1;
       else if (Math.random() < 0.03) t = 1;
       map[y][x] = t;
     }
   }
-  // Muralla (t=7) rect x:7..43, y:7..33 con 4 salidas
   for (let x = 7; x <= 43; x++) { map[7][x] = 7; map[33][x] = 7; }
   for (let y = 7; y <= 33; y++) { map[y][7] = 7; map[y][43] = 7; }
   for (let x = 24; x <= 26; x++) { map[7][x] = 3; map[33][x] = 3; }
   for (let y = 19; y <= 21; y++) { map[y][7] = 3; map[y][43] = 3; }
-  // Caminos de piedra (t=3) internos
   for (let x = 10; x <= 40; x++) { if (map[20][x] !== 7) map[20][x] = 3; if (map[16][x] !== 7) map[16][x] = 3; if (map[30][x] !== 7) map[30][x] = 3; }
   for (let y = 10; y <= 30; y++) { if (map[y][25] !== 7) map[y][25] = 3; }
-  // Alcantarilla en (12,28)
   map[28][12] = 8;
-  // Casas (t=10 muro, t=9 puerta)
   const houses = [ [14,14,4,3], [32,14,4,3], [14,27,4,3], [32,27,4,3] ];
   houses.forEach(([hx, hy, w, h]) => {
     for (let y = hy; y < hy+h; y++) for (let x = hx; x < hx+w; x++) map[y][x] = 10;
-    map[hy+h-1][hx+Math.floor(w/2)] = 9; // puerta transitable
+    map[hy+h-1][hx+Math.floor(w/2)] = 9;
   });
   return map;
 }
@@ -233,10 +247,10 @@ function generateUndergroundMap() {
       map[y][x] = t;
     }
   }
-  map[5][5] = 11; // escalera subir
+  map[5][5] = 11;
   return map;
-    }
-  function recalcStats() {
+}
+function recalcStats() {
   const cls = CLASSES[saveData.class];
   let atk = cls.atk + saveData.atkBonus;
   let maxHp = cls.hp + saveData.hpBonus;
@@ -261,8 +275,8 @@ function addItemToInventory(item) {
     if (!saveData.inventory[i]) { saveData.inventory[i] = Object.assign({}, item, { qty: item.qty || 1 }); return true; }
   }
   return false;
-}
-function createCharacterSprite(scene, x, y, classKey, isNPC=false, npcData=null) {
+  }
+  function createCharacterSprite(scene, x, y, classKey, isNPC = false, npcData = null) {
   const c = scene.add.container(x, y);
   const skin = 0xffdbac, dark = 0x222222;
   let armorColor, elemColor;
@@ -274,8 +288,7 @@ function createCharacterSprite(scene, x, y, classKey, isNPC=false, npcData=null)
   const body = scene.add.rectangle(0, 2, 18, 16, armorColor); body.setStrokeStyle(1, 0x000000); c.add(body);
   const head = scene.add.circle(0, -12, 8, skin); head.setStrokeStyle(1, 0x000000); c.add(head);
   let weapon = null;
-  let wColor = elemColor;
-  if (!isNPC && saveData.equipped.weapon) wColor = saveData.equipped.weapon.color;
+  let wColor = !isNPC && saveData.equipped.weapon ? saveData.equipped.weapon.color : elemColor;
   if (isNPC) {
     if (npcData.type === "blacksmith") {
       c.add(scene.add.rectangle(0, 4, 14, 14, 0x8b4513));
@@ -402,7 +415,45 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
     scene.tweens.add({ targets: b, scale: 2.5, alpha: 0, duration: 200, onComplete: () => b.destroy() });
     p.destroy(); if (onDone) onDone();
   }});
-                            }
+}
+function floatDmg(scene, x, y, txt, color) {
+  const t = scene.add.text(x, y-10, txt, { fontSize: "12px", color: color || "#ffffff", fontStyle: "bold" }).setOrigin(0.5).setDepth(30);
+  scene.tweens.add({ targets: t, y: y-40, alpha: 0, duration: 700, onComplete: () => t.destroy() });
+}
+function hitBurst(scene, x, y, color) {
+  for (let i=0;i<6;i++) {
+    const p = scene.add.circle(x, y, 3, color || 0xffffff).setDepth(25);
+    const ang = Math.random()*Math.PI*2, dist = 15 + Math.random()*20;
+    scene.tweens.add({ targets: p, x: x+Math.cos(ang)*dist, y: y+Math.sin(ang)*dist, alpha: 0, scale: 0.3, duration: 300+Math.random()*200, onComplete: () => p.destroy() });
+  }
+}
+// Audio simple (beep) para no depender de archivos
+const AudioSys = (function() {
+  let ctx = null, musicOn = true;
+  function init() { if (!ctx) { try { ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (ctx && ctx.state==="suspended") ctx.resume(); }
+  function tone(freq, dur, type, vol, slideTo) {
+    if (!ctx || !musicOn) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type||"square"; o.frequency.setValueAtTime(freq, ctx.currentTime);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+dur);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+dur);
+  }
+  return {
+    init,
+    sfx: (name) => {
+      init();
+      if (name==="swing") tone(320,0.06,"triangle",0.05,120);
+      else if (name==="hit") tone(160,0.09,"square",0.1,60);
+      else if (name==="magic") tone(520,0.08,"sine",0.08,880);
+      else if (name==="coin") tone(988,0.06,"square",0.06);
+      else if (name==="die") tone(300,0.3,"sawtooth",0.12,60);
+      else if (name==="level") { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,0.14,"triangle",0.1), i*90)); }
+    },
+    toggle() { musicOn = !musicOn; if (musicOn) init(); return musicOn; }
+  };
+})();
   class WorldScene extends Phaser.Scene {
   constructor() { super("World"); }
   create() {
@@ -453,6 +504,7 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
     this.player.body.setSize(16, 28); this.player.body.setOffset(-8, -20);
     this.player.body.setCollideWorldBounds(true);
     this.physics.add.collider(this.player, this.obstacles);
+    this.playerShadow = this.add.ellipse(this.player.x, this.player.y+14, 20, 8, 0x000000, 0.35).setDepth(2);
     this.nameTag = this.add.text(this.player.x, this.player.y-35, saveData.name, { fontSize:"11px", color:"#fff", fontStyle:"bold" }).setOrigin(0.5);
     this.cameras.main.setBounds(0,0,MAP_W*TILE,MAP_H*TILE);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
@@ -467,11 +519,23 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
     this.playerXpNext = xpForLevel(this.playerLevel);
     this.attackCooldown = 0; this.skillCooldown = 0; this.mobs = [];
     this.shopOpen = false; this.invOpen = false; this.shopClassView = saveData.class;
+    this.minions = []; this.pets = [];
+    this.dayNight = 0.25;
+    // Iluminación suave (sin brillo blanco)
+    const w = MAP_W*TILE, h = MAP_H*TILE;
+    this.lightRT = this.add.renderTexture(0, 0, w, h).setOrigin(0, 0).setDepth(10000);
+    this._lightImg = this.make.image({ key: "light_mask", add: false }).setOrigin(0.5);
     this.spawnMobs();
     this.time.addEvent({ delay:4500, callback:this.spawnMobs, callbackScope:this, loop:true });
     this.time.addEvent({ delay:5000, callback:this.saveGame, callbackScope:this, loop:true });
     this.setupJoystick(); this.setupButtons(); this.setupModals();
     this.updateHUD(); this.updateCoinsHUD();
+    if (saveData.class === "necromancer") {
+      this.time.delayedCall(200, () => { if (this.player) this.spawnMinion(saveData.permanentSoul || "skeleton", true); });
+    }
+    if (saveData.class === "summoner" && saveData.tamedPet) {
+      this.time.delayedCall(200, () => { if (this.player) this.spawnPet(saveData.tamedPet); });
+    }
     currentScene = this;
   }
   drawVillageDecor() {
@@ -492,7 +556,6 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
       g.fillStyle(0xf1c40f, 1);
       g.fillRect(px+6, py+8, 10, 10); g.fillRect(px+h.w*TILE-16, py+8, 10, 10);
     });
-    // Fuente animada en el centro (25,20)
     const fx = 25*TILE, fy = 20*TILE;
     const pool = this.add.circle(fx, fy, 22, 0x5dade2); pool.setStrokeStyle(3, 0x95a5a6);
     const jet = this.add.circle(fx, fy-6, 7, 0x85c1e9);
@@ -525,7 +588,7 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
         tries++;
       } while ((mx<3||my<3||mx>MAP_W-4||my>MAP_H-4||[1,2,6,7,10].includes(this.MAP[my][mx])) && tries<25);
       if (tries>=25) continue;
-      if (!this.isUnderground && mx>7 && mx<43 && my>7 && my<33) continue; // No spawn dentro muralla
+      if (!this.isUnderground && mx>7 && mx<43 && my>7 && my<33) continue;
       this.createMob(type, mx*TILE, my*TILE);
     }
   }
@@ -535,7 +598,11 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
     this.physics.add.existing(s);
     s.body.setSize(d.size*1.5, d.size*1.5); s.body.setOffset(-d.size*0.75, -d.size*0.75);
     const hpTag = this.add.text(x, y-d.size-14, d.hp, { fontSize:"9px", color:"#ff6b6b", fontStyle:"bold" }).setOrigin(0.5);
-    const mob = { sprite:s, type, data:d, hp:d.hp, maxHp:d.hp, hpTag, lastAttack:0 };
+    s.setDepth(10); hpTag.setDepth(12);
+    const shadow = this.add.ellipse(x, y+d.size, d.size*2.2, d.size*0.8, 0x000000, 0.3).setDepth(2);
+    const barBg = this.add.rectangle(x, y-d.size-10, 26, 4, 0x000000).setDepth(11);
+    const barFill = this.add.rectangle(x-13, y-d.size-10, 26, 3, 0xe74c3c).setOrigin(0, 0.5).setDepth(12);
+    const mob = { sprite:s, type, data:d, hp:d.hp, maxHp:d.hp, hpTag, lastAttack:0, shadow, barBg, barFill };
     this.mobs.push(mob); this.physics.add.collider(s, this.obstacles); return mob;
   }
   setupJoystick() {
@@ -566,6 +633,7 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
     document.getElementById("skill-btn").addEventListener("mousedown", () => this.useSkill());
     document.getElementById("inv-btn").addEventListener("click", () => this.openInventory());
     document.getElementById("map-btn").addEventListener("click", () => this.openMap());
+    document.getElementById("sound-btn").addEventListener("click", () => { const ok = AudioSys.toggle(); document.getElementById("sound-btn").textContent = ok ? "🔊" : "🔇"; });
   }
   setupModals() {
     document.getElementById("close-shop").addEventListener("click", () => { document.getElementById("shop-overlay").classList.remove("active"); this.shopOpen = false; });
@@ -574,236 +642,392 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
     document.getElementById("tab-objs").addEventListener("click", () => this.renderInvTab("objs"));
     document.getElementById("tab-equip").addEventListener("click", () => this.renderInvTab("equip"));
     document.getElementById("tab-skills").addEventListener("click", () => this.renderInvTab("skills"));
-      }
-      openShop(npc) {
-    this.shopOpen = true; this.shopNpc = npc;
-    document.getElementById("shop-overlay").classList.add("active");
-    document.getElementById("shop-title").textContent = "🏪 " + npc.data.name;
-    this.renderShop();
   }
-  renderShop() {
-    const npc = this.shopNpc, clsDiv = document.getElementById("shop-classes");
-    if (npc.data.type === "merchant") {
-      clsDiv.innerHTML = "";
-      Object.keys(CLASSES).forEach(k => {
-        const b = document.createElement("button");
-        b.className = "branch-btn" + (this.shopClassView === k ? " sel" : "");
-        b.textContent = CLASSES[k].icon + " " + CLASSES[k].name;
-        b.onclick = () => { this.shopClassView = k; this.renderShop(); };
-        clsDiv.appendChild(b);
+    openShop(npc) {
+  this.shopOpen = true; this.shopNpc = npc;
+  document.getElementById("shop-overlay").classList.add("active");
+  document.getElementById("shop-title").textContent = "🏪 " + npc.data.name;
+  this.renderShop();
+}
+renderShop() {
+  const npc = this.shopNpc, clsDiv = document.getElementById("shop-classes");
+  if (npc.data.type === "merchant") {
+    clsDiv.innerHTML = "";
+    Object.keys(CLASSES).forEach(k => {
+      const b = document.createElement("button");
+      b.className = "branch-btn" + (this.shopClassView === k ? " sel" : "");
+      b.textContent = CLASSES[k].icon + " " + CLASSES[k].name;
+      b.onclick = () => { this.shopClassView = k; this.renderShop(); };
+      clsDiv.appendChild(b);
+    });
+  } else clsDiv.innerHTML = "";
+  const c = document.getElementById("shop-items"); c.innerHTML = "";
+  let items = [];
+  if (npc.data.type === "merchant") {
+    items = WEAPONS.filter(w => w.class === this.shopClassView)
+      .concat(WEAPONS.filter(w => w.type === "offhand" && w.class === this.shopClassView))
+      .concat(ARMORS);
+  } else items = SHOP_ITEMS[npc.data.type] || [];
+  items.forEach(item => {
+    const div = document.createElement("div"); div.className = "shop-item";
+    const sym = { copper:"🟤", silver:"⚪", gold:"🟡", crystal:"🔵", essence:"🟣" }[item.coin] || "🟤";
+    const locked = item.levelReq && saveData.level < item.levelReq;
+    const wrongClass = item.class && item.class !== saveData.class;
+    const canBuy = !locked && !wrongClass && saveData.coins[item.coin] >= item.price;
+    div.innerHTML = `<div style="flex:1"><b style="color:#${(item.color||0xffffff).toString(16).padStart(6,'0')}">${item.name}</b><br><small>${item.desc || ("Nv " + item.levelReq + (item.atk ? " · +" + item.atk + " Atk" : "") + (item.hpBonus ? " · +" + item.hpBonus + " HP" : "") + (item.bonus ? " · +" + item.bonus + " " + CLASSES[item.class].offhand : ""))}</small></div><div style="margin-right:5px">${sym}${item.price}</div>`;
+    const btn = document.createElement("button");
+    btn.textContent = locked ? "🔒 Nv " + item.levelReq : (wrongClass ? "Otra clase" : "Comprar");
+    btn.disabled = !canBuy;
+    btn.onclick = () => this.buyItem(item);
+    div.appendChild(btn); c.appendChild(div);
+  });
+}
+buyItem(item) {
+  if (saveData.coins[item.coin] < item.price) return;
+  saveData.coins[item.coin] -= item.price; normalizeCoins();
+  if (item.type === "weapon" || item.type === "offhand" || item.type === "armor") {
+    if (!addItemToInventory(item)) { this.showToast("🎒 Inventario lleno"); return; }
+    this.showToast("📦 " + item.name + " comprado");
+  } else {
+    if (item.effect === "atk") { saveData.atkBonus += item.value; this.showToast("⚔️ +" + item.value + " Ataque"); }
+    else if (item.effect === "maxHp") { saveData.hpBonus += item.value; this.showToast("❤️ +" + item.value + " Vida"); }
+    else if (item.effect === "heal") { this.playerHp = Math.min(this.playerMaxHp, this.playerHp + item.value); this.showToast("💚 +" + item.value + " HP"); }
+    else if (item.effect === "legend") { saveData.atkBonus += 30; saveData.hpBonus += 150; this.showToast("🌟 ¡Fórmula Legendaria!"); }
+    recalcStats(); this.playerMaxHp = saveData.maxHp;
+  }
+  this.updateHUD(); this.updateCoinsHUD(); this.renderShop();
+}
+openInventory() {
+  this.invOpen = true;
+  document.getElementById("inv-overlay").classList.add("active");
+  this.renderInvTab("objs");
+}
+renderInvTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + tab).classList.add("active");
+  const c = document.getElementById("inv-content"); c.innerHTML = "";
+  if (tab === "objs") {
+    const grid = document.createElement("div"); grid.id = "inv-grid";
+    for (let i=0; i<64; i++) {
+      const slot = document.createElement("div"); slot.className = "inv-slot";
+      const it = saveData.inventory[i];
+      if (it) {
+        slot.textContent = it.icon || "📦";
+        if (it.qty > 1) { const q = document.createElement("div"); q.className="qty"; q.textContent=it.qty; slot.appendChild(q); }
+        slot.onclick = () => {
+          if (it.type === "weapon" || it.type === "offhand" || it.type === "armor") {
+            if (!canEquip(it)) { this.showToast(it.levelReq && saveData.level < it.levelReq ? "🔒 Necesitas Nv " + it.levelReq : "❌ No puedes usar esto"); return; }
+            const prev = saveData.equipped[it.type];
+            saveData.equipped[it.type] = it; saveData.inventory[i] = prev || null;
+            recalcStats(); this.playerMaxHp = saveData.maxHp;
+            this.showToast("✅ Equipado: " + it.name); this.renderInvTab("objs");
+            this.scene.restart(); return;
+          } else if (it.effect === "heal") {
+            this.playerHp = Math.min(this.playerMaxHp, this.playerHp + it.value);
+            it.qty = (it.qty || 1) - 1; if (it.qty <= 0) saveData.inventory[i] = null;
+            this.showToast("💚 +" + it.value + " HP"); this.updateHUD(); this.renderInvTab("objs");
+          }
+        };
+      }
+      grid.appendChild(slot);
+    }
+    c.appendChild(grid);
+  } else if (tab === "equip") {
+    const eq = saveData.equipped;
+    c.innerHTML = `<div class="skill-bar-wrap"><b>🗡️ Arma:</b> ${eq.weapon ? eq.weapon.name + " (+" + eq.weapon.atk + " Atk)" : "Ninguna"}</div>
+      <div class="skill-bar-wrap"><b>🛡️ Secundaria:</b> ${eq.offhand ? eq.offhand.name : "Ninguna"}</div>
+      <div class="skill-bar-wrap"><b>👕 Armadura:</b> ${eq.armor ? eq.armor.name + " (+" + eq.armor.hpBonus + " HP)" : "Ninguna"}</div>
+      <div class="skill-bar-wrap"><b>📊 Stats:</b> Ataque base: ${CLASSES[saveData.class].atk} + Equipo: ${(eq.weapon?eq.weapon.atk:0)+saveData.atkBonus} · Vida máx: ${this.playerMaxHp}</div>`;
+  } else if (tab === "skills") {
+    const safe = this.isInSafeZone();
+    const s = saveData.skills;
+    const br = CLASSES[saveData.class].branches;
+    let html = `<div class="skill-bar-wrap"><b>⚔️ Ataque (Nv ${s.atkLv})</b> ${s.atk}/100<div class="skill-bar"><div class="skill-bar-fill" style="width:${s.atk}%"></div></div></div>
+      <div class="skill-bar-wrap"><b>🛡️ Defensa (Nv ${s.defLv})</b> ${s.def}/50<div class="skill-bar"><div class="skill-bar-fill" style="width:${(s.def/50)*100}%"></div></div></div>
+      <div class="skill-bar-wrap"><b>🌳 Rama actual:</b> ${br[saveData.branch]} ${safe ? "(Zona Segura ✅)" : "(Solo cambia en zona segura ❌)"}<br>
+      ${br.map((b,i) => `<button class="branch-btn ${saveData.branch===i?'sel':''}" onclick="currentScene.setBranch(${i})">${b}</button>`).join("")}</div>`;
+    if (saveData.class === "necromancer") {
+      const keys = Object.keys(saveData.souls || {}).filter(k => MOBS[k] && saveData.souls[k] > 0);
+      html += `<div class="skill-bar-wrap"><b>💀 ALMAS CAPTURADAS</b><br>`;
+      if (!keys.length) html += `<small>Mata mobs para capturar almas</small>`;
+      keys.forEach(k => {
+        html += `<div style="margin-top:6px"><span style="font-size:11px">${MOBS[k].name} (x${saveData.souls[k]})</span><br>
+          <button class="branch-btn" onclick="currentScene.summonSoul('${k}')">Invocar</button>
+          ${k !== saveData.permanentSoul ? `<button class="branch-btn" onclick="currentScene.setPermanentSoul('${k}')">👑 Permanente</button>` : ""}
+        </div>`;
       });
-    } else clsDiv.innerHTML = "";
-    const c = document.getElementById("shop-items"); c.innerHTML = "";
-    let items = [];
-    if (npc.data.type === "merchant") {
-      items = WEAPONS.filter(w => w.class === this.shopClassView)
-        .concat(WEAPONS.filter(w => w.type === "offhand" && w.class === this.shopClassView))
-        .concat(ARMORS);
-    } else items = SHOP_ITEMS[npc.data.type] || [];
-    items.forEach(item => {
-      const div = document.createElement("div"); div.className = "shop-item";
-      const sym = { copper:"🟤", silver:"⚪", gold:"🟡", crystal:"🔵", essence:"🟣" }[item.coin] || "🟤";
-      const locked = item.levelReq && saveData.level < item.levelReq;
-      const wrongClass = item.class && item.class !== saveData.class;
-      const canBuy = !locked && !wrongClass && saveData.coins[item.coin] >= item.price;
-      div.innerHTML = `<div style="flex:1"><b style="color:#${(item.color||0xffffff).toString(16).padStart(6,'0')}">${item.name}</b><br><small>${item.desc || ("Nv " + item.levelReq + (item.atk ? " · +" + item.atk + " Atk" : "") + (item.hpBonus ? " · +" + item.hpBonus + " HP" : "") + (item.bonus ? " · +" + item.bonus + " " + CLASSES[item.class].offhand : ""))}</small></div><div style="margin-right:5px">${sym}${item.price}</div>`;
-      const btn = document.createElement("button");
-      btn.textContent = locked ? "🔒 Nv " + item.levelReq : (wrongClass ? "Otra clase" : "Comprar");
-      btn.disabled = !canBuy;
-      btn.onclick = () => this.buyItem(item);
-      div.appendChild(btn); c.appendChild(div);
-    });
-  }
-  buyItem(item) {
-    if (saveData.coins[item.coin] < item.price) return;
-    saveData.coins[item.coin] -= item.price; normalizeCoins();
-    if (item.type === "weapon" || item.type === "offhand" || item.type === "armor") {
-      if (!addItemToInventory(item)) { this.showToast("🎒 Inventario lleno"); return; }
-      this.showToast("📦 " + item.name + " comprado");
-    } else {
-      if (item.effect === "atk") { saveData.atkBonus += item.value; this.showToast("⚔️ +" + item.value + " Ataque"); }
-      else if (item.effect === "maxHp") { saveData.hpBonus += item.value; this.showToast("❤️ +" + item.value + " Vida"); }
-      else if (item.effect === "heal") { this.playerHp = Math.min(this.playerMaxHp, this.playerHp + item.value); this.showToast("💚 +" + item.value + " HP"); }
-      else if (item.effect === "legend") { saveData.atkBonus += 30; saveData.hpBonus += 150; this.showToast("🌟 ¡Fórmula Legendaria!"); }
-      recalcStats(); this.playerMaxHp = saveData.maxHp;
+      html += `</div>`;
     }
-    this.updateHUD(); this.updateCoinsHUD(); this.renderShop();
+    c.innerHTML = html;
   }
-  openInventory() {
-    this.invOpen = true;
-    document.getElementById("inv-overlay").classList.add("active");
-    this.renderInvTab("objs");
-  }
-  renderInvTab(tab) {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById("tab-" + tab).classList.add("active");
-    const c = document.getElementById("inv-content"); c.innerHTML = "";
-    if (tab === "objs") {
-      const grid = document.createElement("div"); grid.id = "inv-grid";
-      for (let i=0; i<64; i++) {
-        const slot = document.createElement("div"); slot.className = "inv-slot";
-        const it = saveData.inventory[i];
-        if (it) {
-          slot.textContent = it.icon || "📦";
-          if (it.qty > 1) { const q = document.createElement("div"); q.className="qty"; q.textContent=it.qty; slot.appendChild(q); }
-          slot.onclick = () => {
-            if (it.type === "weapon" || it.type === "offhand" || it.type === "armor") {
-              if (!canEquip(it)) { this.showToast(it.levelReq && saveData.level < it.levelReq ? "🔒 Necesitas Nv " + it.levelReq : "❌ No puedes usar esto"); return; }
-              const prev = saveData.equipped[it.type];
-              saveData.equipped[it.type] = it; saveData.inventory[i] = prev || null;
-              recalcStats(); this.playerMaxHp = saveData.maxHp;
-              this.showToast("✅ Equipado: " + it.name); this.renderInvTab("objs");
-              this.scene.restart(); return;
-            }
-          };
-        }
-        grid.appendChild(slot);
-      }
-      c.appendChild(grid);
-    } else if (tab === "equip") {
-      const eq = saveData.equipped;
-      c.innerHTML = `<div class="skill-bar-wrap"><b>🗡️ Arma:</b> ${eq.weapon ? eq.weapon.name + " (+" + eq.weapon.atk + " Atk)" : "Ninguna"}</div>
-        <div class="skill-bar-wrap"><b>🛡️ Secundaria:</b> ${eq.offhand ? eq.offhand.name : "Ninguna"}</div>
-        <div class="skill-bar-wrap"><b>👕 Armadura:</b> ${eq.armor ? eq.armor.name + " (+" + eq.armor.hpBonus + " HP)" : "Ninguna"}</div>
-        <div class="skill-bar-wrap"><b>📊 Stats:</b> Ataque base: ${CLASSES[saveData.class].atk} + Equipo: ${(eq.weapon?eq.weapon.atk:0)+saveData.atkBonus} · Vida máx: ${this.playerMaxHp}</div>`;
-    } else if (tab === "skills") {
-      const safe = this.isInSafeZone();
-      const s = saveData.skills;
-      const br = CLASSES[saveData.class].branches;
-      c.innerHTML = `<div class="skill-bar-wrap"><b>⚔️ Ataque (Nv ${s.atkLv})</b> ${s.atk}/100<div class="skill-bar"><div class="skill-bar-fill" style="width:${s.atk}%"></div></div></div>
-        <div class="skill-bar-wrap"><b>🛡️ Defensa (Nv ${s.defLv})</b> ${s.def}/50<div class="skill-bar"><div class="skill-bar-fill" style="width:${(s.def/50)*100}%"></div></div></div>
-        <div class="skill-bar-wrap"><b>🌳 Rama actual:</b> ${br[saveData.branch]} ${safe ? "(Zona Segura ✅)" : "(Solo cambia en zona segura ❌)"}<br>
-        ${br.map((b,i) => `<button class="branch-btn ${saveData.branch===i?'sel':''}" onclick="currentScene.setBranch(${i})">${b}</button>`).join("")}</div>`;
-    }
-  }
-  setBranch(idx) {
-    if (!this.isInSafeZone()) { this.showToast("❌ Solo puedes cambiar rama en Zona Segura"); return; }
-    saveData.branch = idx; this.showToast("🌳 Rama cambiada: " + CLASSES[saveData.class].branches[idx]);
-    this.renderInvTab("skills");
-  }
-  openMap() {
-    document.getElementById("map-overlay").classList.add("active");
-    const cv = document.getElementById("world-map"), ctx = cv.getContext("2d");
-    ctx.fillStyle = "#0b1a12"; ctx.fillRect(0,0,320,240);
-    ctx.fillStyle = "#7f8c8d"; ctx.fillRect(110, 70, 100, 100);
-    ctx.fillStyle = "#2d6a4f"; ctx.fillRect(114, 74, 92, 92);
-    ctx.fillStyle = "#5dade2"; ctx.beginPath(); ctx.arc(160,120,10,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("🏰 Luminaria", 160, 62);
-    ctx.fillText("⬆️ N", 160, 20); ctx.fillText("⬇️ S", 160, 230);
-    ctx.fillText("⬅️ O", 40, 120); ctx.fillText("➡️ E", 280, 120);
-    const px = 110 + ((this.player.x/TILE - 7)/36)*100;
-    const py = 70 + ((this.player.y/TILE - 7)/26)*100;
-    ctx.fillStyle = "#ff3333"; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fill();
-  }
-  attack() {
-    if (this.attackCooldown > 0) return;
-    this.attackCooldown = 0.8;
-    const cls = CLASSES[saveData.class]; animateAttack(this.player);
-    const totalAtk = saveData.baseAtk || cls.atk;
-    let closest = null, minDist = cls.range + 20;
-    this.mobs.forEach(m => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,m.sprite.x,m.sprite.y); if (d<minDist) { minDist=d; closest=m; } });
-    if (closest) {
-      if (this.isInSafeZone()) { this.showToast("🛡️ No puedes atacar en Zona Segura"); return; }
-      if (cls.range > 100) createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => this.damageMob(closest, totalAtk));
-      else this.damageMob(closest, totalAtk);
-      saveData.skills.atk++; if (saveData.skills.atk >= 100) { saveData.skills.atk = 0; saveData.skills.atkLv++; saveData.atkBonus += 2; this.showToast("📈 ¡Ataque subió a Nv " + saveData.skills.atkLv + "!"); }
-      return;
-    }
-    this.npcSprites.forEach(npc => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,npc.sprite.x,npc.sprite.y); if (d < 60 && !this.shopOpen) this.openShop(npc); });
-    if (!this.isUnderground) {
-      const hd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 12*TILE, 28*TILE);
-      if (hd < 50) { saveData.zone = "underground"; this.saveGame(); this.scene.restart(); return; }
-    } else {
-      const sd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 5*TILE, 5*TILE);
-      if (sd < 50) { saveData.zone = "village"; saveData.x = 12; saveData.y = 28; this.saveGame(); this.scene.restart(); return; }
-    }
-  }
-  useSkill() {
-    if (this.skillCooldown > 0) return;
-    const cls = CLASSES[saveData.class]; this.skillCooldown = cls.skillCd;
-    if (cls.skillType === "heal") { this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 30); this.showToast("✨ +30 HP"); this.updateHUD(); return; }
+}
+setBranch(idx) {
+  if (!this.isInSafeZone()) { this.showToast("❌ Solo puedes cambiar rama en Zona Segura"); return; }
+  saveData.branch = idx; this.showToast("🌳 Rama cambiada: " + CLASSES[saveData.class].branches[idx]);
+  this.renderInvTab("skills");
+}
+openMap() {
+  document.getElementById("map-overlay").classList.add("active");
+  const cv = document.getElementById("world-map"), ctx = cv.getContext("2d");
+  ctx.fillStyle = "#0b1a12"; ctx.fillRect(0,0,320,240);
+  ctx.fillStyle = "#7f8c8d"; ctx.fillRect(110, 70, 100, 100);
+  ctx.fillStyle = "#2d6a4f"; ctx.fillRect(114, 74, 92, 92);
+  ctx.fillStyle = "#5dade2"; ctx.beginPath(); ctx.arc(160,120,10,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("🏰 Luminaria", 160, 62);
+  ctx.fillText("⬆️ N", 160, 20); ctx.fillText("⬇️ S", 160, 230);
+  ctx.fillText("⬅️ O", 40, 120); ctx.fillText("➡️ E", 280, 120);
+  const px = 110 + ((this.player.x/TILE - 7)/36)*100;
+  const py = 70 + ((this.player.y/TILE - 7)/26)*100;
+  ctx.fillStyle = "#ff3333"; ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fill();
+}
+attack() {
+  if (this.attackCooldown > 0) return;
+  this.attackCooldown = 0.8;
+  const cls = CLASSES[saveData.class]; animateAttack(this.player);
+  const totalAtk = saveData.baseAtk || cls.atk;
+  let closest = null, minDist = cls.range + 20;
+  this.mobs.forEach(m => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,m.sprite.x,m.sprite.y); if (d<minDist) { minDist=d; closest=m; } });
+  if (closest) {
     if (this.isInSafeZone()) { this.showToast("🛡️ Zona Segura"); return; }
-    let closest = null, minDist = cls.skillRange;
-    this.mobs.forEach(m => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,m.sprite.x,m.sprite.y); if (d<minDist) { minDist=d; closest=m; } });
-    if (closest) {
-      const dmg = cls.skillDmg + saveData.atkBonus;
-      if (cls.skillType === "ranged") createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => this.damageMob(closest, dmg));
-      else this.damageMob(closest, dmg);
-      this.showToast(cls.skill + "!");
-    } else this.showToast("No hay enemigos cerca");
-  }
-  damageMob(mob, dmg) {
-    mob.hp -= dmg; mob.hpTag.setText(Math.max(0, mob.hp)); this.showToast("-" + dmg);
-    this.tweens.add({ targets: mob.sprite, alpha: 0.5, duration: 80, yoyo: true });
-    if (mob.hp <= 0) this.killMob(mob);
-  }
-  killMob(mob) {
-    const d = mob.data;
-    this.playerXp += d.xp;
-    Object.keys(d.drops || {}).forEach(coin => {
-      const [min, max] = d.drops[coin]; if (max === 0) return;
-      const amt = Math.floor(Math.random()*(max-min+1))+min;
-      if (amt > 0) saveData.coins[coin] += amt;
-    });
-    normalizeCoins();
-    while (this.playerXp >= this.playerXpNext) {
-      this.playerXp -= this.playerXpNext; this.playerLevel++;
-      saveData.hpBonus += 20; recalcStats(); this.playerMaxHp = saveData.maxHp; this.playerHp = this.playerMaxHp;
-      this.playerXpNext = xpForLevel(this.playerLevel);
-      this.showToast("🎉 ¡Nivel " + this.playerLevel + "!");
+    if (cls.range > 100) {
+      AudioSys.sfx("magic");
+      createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => this.damageMob(closest, totalAtk));
+    } else {
+      AudioSys.sfx("swing");
+      this.damageMob(closest, totalAtk);
     }
-    mob.sprite.destroy(); mob.hpTag.destroy();
-    this.mobs = this.mobs.filter(m => m !== mob);
-    this.updateHUD(); this.updateCoinsHUD();
+    saveData.skills.atk++; if (saveData.skills.atk >= 100) { saveData.skills.atk = 0; saveData.skills.atkLv++; saveData.atkBonus += 2; this.showToast("📈 ¡Ataque subió a Nv " + saveData.skills.atkLv + "!"); }
+    return;
   }
-  applyDeathPenalty() {
-    const penalty = Math.round(xpForLevel(this.playerLevel) * 0.125);
-    if (this.playerXp >= penalty) { this.playerXp -= penalty; this.showToast("💀 -" + penalty + " XP"); }
-    else if (this.playerLevel > 1) {
-      this.playerLevel--; this.playerXp = 0; saveData.hpBonus = Math.max(0, saveData.hpBonus - 20);
-      recalcStats(); this.playerMaxHp = saveData.maxHp; this.playerXpNext = xpForLevel(this.playerLevel);
-      this.showToast("💀 ¡Bajaste a Nivel " + this.playerLevel + "!");
-    } else { this.playerXp = 0; this.showToast("💀 Perdiste toda tu XP"); }
-    const lostC = Math.floor(saveData.coins.copper * 0.1); saveData.coins.copper -= lostC;
-    this.playerHp = this.playerMaxHp;
-    this.updateHUD(); this.updateCoinsHUD();
+  this.npcSprites.forEach(npc => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,npc.sprite.x,npc.sprite.y); if (d < 60 && !this.shopOpen) this.openShop(npc); });
+  if (!this.isUnderground) {
+    const hd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 12*TILE, 28*TILE);
+    if (hd < 50) { saveData.zone = "underground"; this.saveGame(); this.scene.restart(); return; }
+  } else {
+    const sd = Phaser.Math.Distance.Between(this.player.x, this.player.y, 5*TILE, 5*TILE);
+    if (sd < 50) { saveData.zone = "village"; saveData.x = 12; saveData.y = 28; this.saveGame(); this.scene.restart(); return; }
   }
-  showToast(msg) {
-    const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+useSkill() {
+  if (this.skillCooldown > 0) return;
+  const cls = CLASSES[saveData.class];
+  if (saveData.class === "summoner") { this.useSummonerSkill(); return; }
+  this.skillCooldown = cls.skillCd;
+  if (cls.skillType === "heal") { this.playerHp = Math.min(this.playerMaxHp, this.playerHp + 30); this.showToast("✨ +30 HP"); this.updateHUD(); return; }
+  if (this.isInSafeZone()) { this.showToast("🛡️ Zona Segura"); return; }
+  let closest = null, minDist = cls.skillRange;
+  this.mobs.forEach(m => { const d = Phaser.Math.Distance.Between(this.player.x,this.player.y,m.sprite.x,m.sprite.y); if (d<minDist) { minDist=d; closest=m; } });
+  if (closest) {
+    const dmg = cls.skillDmg + saveData.atkBonus;
+    AudioSys.sfx("magic");
+    if (cls.skillType === "ranged") createProjectile(this, this.player.x, this.player.y, closest.sprite.x, closest.sprite.y, cls.element, () => this.damageMob(closest, dmg));
+    else this.damageMob(closest, dmg);
+    this.showToast(cls.skill + "!");
+  } else this.showToast("No hay enemigos cerca");
+}
+useSummonerSkill() {
+  if (this.skillCooldown > 0) return;
+  if (this.isInSafeZone()) { this.showToast("🛡️ Zona Segura"); return; }
+  if (saveData.mana < 30) { this.showToast("🔮 Maná insuficiente"); return; }
+  this.skillCooldown = 2;
+  let cand = null;
+  this.mobs.forEach(m => { if (m.hp <= m.maxHp * 0.3 && !cand) cand = m; });
+  if (cand && !saveData.tamedPet) {
+    saveData.mana -= 30;
+    saveData.tamedPet = { type: cand.type, hp: cand.data.hp, maxHp: cand.data.hp, atk: cand.data.atk, name: cand.data.name };
+    this.showToast("🐾 ¡" + cand.data.name + " domado!");
+    const st = cand.sprite, ht = cand.hpTag, sh = cand.shadow;
+    this.mobs = this.mobs.filter(m => m !== cand);
+    if (st) st.destroy(); if (ht) ht.destroy(); if (sh) sh.destroy();
+    this.spawnPet(saveData.tamedPet);
+    return;
   }
-  updateHUD() {
-    const cls = CLASSES[saveData.class];
-    document.getElementById("hud-name").textContent = saveData.name;
-    document.getElementById("hud-class").textContent = "Nv " + this.playerLevel + " · " + cls.icon + " " + cls.name;
-    document.getElementById("hud-hp").textContent = Math.max(0, Math.round(this.playerHp)) + "/" + Math.round(this.playerMaxHp);
-    document.getElementById("hud-xp").textContent = Math.round(this.playerXp) + "/" + this.playerXpNext;
-    document.getElementById("hp-bar").style.width = (Math.max(0, this.playerHp)/this.playerMaxHp*100) + "%";
-    document.getElementById("xp-bar").style.width = (this.playerXp/this.playerXpNext*100) + "%";
-    document.getElementById("hud-zone").textContent = this.isUnderground ? "Subsuelo" : "Luminaria";
-    document.getElementById("safe-badge").style.display = this.isInSafeZone() ? "inline-block" : "none";
+  if (saveData.tamedPet && this.pets.filter(p => !p.isPermanent).length < 2) {
+    saveData.mana -= 30;
+    const types = ["rat_small","bat_small","slime_small"];
+    const t = types[Math.floor(Math.random()*types.length)];
+    this.spawnPet({ type: t, _temp: true });
+    this.showToast("🐾 Mascota temporal invocada");
+    return;
   }
-  updateCoinsHUD() {
-    const c = saveData.coins;
-    document.getElementById("coin-copper").textContent = "🟤 " + c.copper;
-    document.getElementById("coin-silver").textContent = "⚪ " + c.silver;
-    document.getElementById("coin-gold").textContent = "🟡 " + c.gold;
-    document.getElementById("coin-crystal").style.display = c.crystal > 0 ? "block" : "none";
-    document.getElementById("coin-crystal").textContent = "🔵 " + c.crystal;
-    document.getElementById("coin-essence").style.display = c.essence > 0 ? "block" : "none";
-    document.getElementById("coin-essence").textContent = "🟣 " + c.essence;
+  this.showToast("Debilita un mob (<30% HP) y usa ✨ para domarlo");
+}
+spawnPet(pet) {
+  if (!pet || !pet.type || !MOBS[pet.type]) return;
+  if (!this.pets) this.pets = [];
+  if (this.pets.length >= 3) return;
+  const d = MOBS[pet.type];
+  const s = createMobSprite(this, this.player.x - 30, this.player.y, pet.type);
+  s.isMob = true;
+  this.physics.add.existing(s);
+  s.body.setSize(d.size*1.2, d.size*1.2); s.body.setOffset(-d.size*0.6, -d.size*0.6);
+  this.physics.add.collider(s, this.obstacles);
+  const hpTag = this.add.text(s.x, s.y-16, "🐾 " + Math.round(d.hp*0.9), { fontSize:"8px", color:"#27ae60", fontStyle:"bold" }).setOrigin(0.5).setDepth(13);
+  this.pets.push({ sprite:s, type:pet.type, data:d, hp:Math.round(d.hp*0.9), maxHp:Math.round(d.hp*0.9), atk:Math.max(2,Math.round(d.atk*0.9)), speed:d.speed, lastAttack:0, hpTag, isPermanent: !pet._temp, expiresAt: pet._temp ? this.time.now + 20000 : Infinity });
+}
+spawnMinion(type, perm) {
+  const d = MOBS[type]; if (!d) return;
+  const s = createMobSprite(this, this.player.x + 30, this.player.y, type);
+  s.isMob = true;
+  this.physics.add.existing(s);
+  s.body.setSize(d.size*1.4, d.size*1.4); s.body.setOffset(-d.size*0.7, -d.size*0.7);
+  this.physics.add.collider(s, this.obstacles);
+  const tag = this.add.text(s.x, s.y-16, (perm?"👑 ":"")+Math.round(d.hp*0.9), { fontSize:"8px", color:"#7fe3ff", fontStyle:"bold" }).setOrigin(0.5).setDepth(13);
+  this.minions.push({ sprite:s, type, isPermanent:!!perm, atk:Math.max(2,Math.round(d.atk*0.9)), speed:d.speed, hpTag:tag, lastAttack:0, expiresAt: perm ? Infinity : this.time.now + 30000 });
+}
+summonSoul(type) {
+  if (!saveData.souls || !saveData.souls[type] || saveData.souls[type] <= 0) return;
+  const mlvl = MOBS[type].lvl || 1;
+  if (mlvl > saveData.level + 5) { this.showToast("🔒 Necesitas Nv " + (mlvl - 5)); return; }
+  const maxTemp = this.playerLevel >= 30 ? 5 : this.playerLevel >= 20 ? 4 : this.playerLevel >= 10 ? 3 : 2;
+  if (this.minions.filter(m => !m.isPermanent).length >= maxTemp) { this.showToast("💀 Máximo " + maxTemp); return; }
+  saveData.souls[type]--;
+  this.spawnMinion(type, false);
+  this.showToast("💀 " + MOBS[type].name + " invocado");
+  if (this.invOpen) this.renderInvTab("skills");
+}
+setPermanentSoul(type) {
+  if (!saveData.souls || !saveData.souls[type] || saveData.souls[type] <= 0) return;
+  saveData.souls[type]--;
+  this.minions.filter(m => m.isPermanent).forEach(m => { if (m.sprite) m.sprite.destroy(); if (m.hpTag) m.hpTag.destroy(); });
+  this.minions = this.minions.filter(m => !m.isPermanent);
+  saveData.permanentSoul = type;
+  this.spawnMinion(type, true);
+  this.showToast("👑 " + MOBS[type].name + " es tu permanente");
+  if (this.invOpen) this.renderInvTab("skills");
+}
+damageMob(mob, dmg) {
+  if (mob.stunnedUntil && this.time.now < mob.stunnedUntil) dmg = Math.round(dmg * 1.25);
+  mob.hp -= dmg;
+  mob.hpTag.setText(Math.max(0, mob.hp));
+  floatDmg(this, mob.sprite.x, mob.sprite.y - 12, "-" + dmg, "#ff6b6b");
+  hitBurst(this, mob.sprite.x, mob.sprite.y, 0xffeb3b);
+  this.tweens.add({ targets: mob.sprite, alpha: 0.5, duration: 70, yoyo: true });
+  if (mob.barFill) mob.barFill.width = 26 * Math.max(0, mob.hp / mob.maxHp);
+  if (mob.hp <= 0) { hitBurst(this, mob.sprite.x, mob.sprite.y, mob.data.color); this.killMob(mob); }
+  else if (!mob._weakTriggered && mob.hp <= mob.maxHp * 0.3) {
+    mob._weakTriggered = true;
+    mob.stunnedUntil = this.time.now + 4000;
+    mob.hpTag.setText("💫 " + Math.max(0, mob.hp));
+    this.showToast("💫 ¡" + mob.data.name + " debilitado!");
   }
-  saveGame() {
-    saveData.hp = this.playerHp; saveData.level = this.playerLevel; saveData.xp = this.playerXp;
-    if (!this.isUnderground) { saveData.x = Math.round(this.player.x/TILE); saveData.y = Math.round(this.player.y/TILE); }
-    try { localStorage.setItem("aetheria_save", JSON.stringify(saveData)); } catch(e) {}
+}
+killMob(mob) {
+  const d = mob.data;
+  this.playerXp += d.xp;
+  this.playerHp = this.playerHp; // no cura
+  if (saveData.class === "necromancer") {
+    const mlvl = d.lvl || 1;
+    if (mlvl <= saveData.level + 10) {
+      saveData.souls[mob.type] = (saveData.souls[mob.type] || 0) + 1;
+      this.showToast("💀 Alma de " + d.name + " capturada");
+    }
   }
+  saveData.questKills = (saveData.questKills || 0) + 1;
+  Object.keys(d.drops || {}).forEach(coin => {
+    const [min, max] = d.drops[coin]; if (max === 0) return;
+    const amt = Math.floor(Math.random()*(max-min+1))+min;
+    if (amt > 0) saveData.coins[coin] += amt;
+  });
+  normalizeCoins();
+  while (this.playerXp >= this.playerXpNext) {
+    this.playerXp -= this.playerXpNext; this.playerLevel++;
+    saveData.hpBonus += 20; recalcStats(); this.playerMaxHp = saveData.maxHp; this.playerHp = this.playerMaxHp;
+    this.playerXpNext = xpForLevel(this.playerLevel);
+    AudioSys.sfx("level");
+    this.showToast("🎉 ¡Nivel " + this.playerLevel + "!");
+  }
+  AudioSys.sfx("die");
+  if (mob.shadow) mob.shadow.destroy();
+  if (mob.barBg) mob.barBg.destroy();
+  if (mob.barFill) mob.barFill.destroy();
+  mob.sprite.destroy(); mob.hpTag.destroy();
+  this.mobs = this.mobs.filter(m => m !== mob);
+  this.updateHUD(); this.updateCoinsHUD();
+}
+applyDeathPenalty() {
+  const penalty = Math.round(xpForLevel(this.playerLevel) * 0.125);
+  if (this.playerXp >= penalty) { this.playerXp -= penalty; this.showToast("💀 -" + penalty + " XP"); }
+  else if (this.playerLevel > 1) {
+    this.playerLevel--; this.playerXp = 0; saveData.hpBonus = Math.max(0, saveData.hpBonus - 20);
+    recalcStats(); this.playerMaxHp = saveData.maxHp; this.playerXpNext = xpForLevel(this.playerLevel);
+    this.showToast("💀 ¡Bajaste a Nivel " + this.playerLevel + "!");
+  } else { this.playerXp = 0; this.showToast("💀 Perdiste toda tu XP"); }
+  const lostC = Math.floor(saveData.coins.copper * 0.1); saveData.coins.copper -= lostC;
+  this.playerHp = this.playerMaxHp;
+  this.updateHUD(); this.updateCoinsHUD();
+}
+showToast(msg) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+updateHUD() {
+  const cls = CLASSES[saveData.class];
+  document.getElementById("hud-name").textContent = saveData.name;
+  document.getElementById("hud-class").textContent = "Nv " + this.playerLevel + " · " + cls.icon + " " + cls.name;
+  document.getElementById("hud-hp").textContent = Math.max(0, Math.round(this.playerHp)) + "/" + Math.round(this.playerMaxHp);
+  document.getElementById("hud-xp").textContent = Math.round(this.playerXp) + "/" + this.playerXpNext;
+  document.getElementById("hp-bar").style.width = (Math.max(0, this.playerHp)/this.playerMaxHp*100) + "%";
+  document.getElementById("xp-bar").style.width = (this.playerXp/this.playerXpNext*100) + "%";
+  document.getElementById("hud-zone").textContent = this.isUnderground ? "Subsuelo" : "Luminaria";
+  document.getElementById("safe-badge").style.display = this.isInSafeZone() ? "inline-block" : "none";
+  if (saveData.class === "summoner") {
+    document.getElementById("mana-bar-wrap").style.display = "block";
+    document.getElementById("hud-mana").textContent = Math.round(saveData.mana) + "/" + saveData.manaMax;
+    document.getElementById("mana-bar").style.width = (saveData.mana / saveData.manaMax * 100) + "%";
+  } else document.getElementById("mana-bar-wrap").style.display = "none";
+}
+updateCoinsHUD() {
+  const c = saveData.coins;
+  document.getElementById("coin-copper").textContent = "🟤 " + c.copper;
+  document.getElementById("coin-silver").textContent = "⚪ " + c.silver;
+  document.getElementById("coin-gold").textContent = "🟡 " + c.gold;
+  document.getElementById("coin-crystal").style.display = c.crystal > 0 ? "block" : "none";
+  document.getElementById("coin-crystal").textContent = "🔵 " + c.crystal;
+  document.getElementById("coin-essence").style.display = c.essence > 0 ? "block" : "none";
+  document.getElementById("coin-essence").textContent = "🟣 " + c.essence;
+}
+saveGame() {
   update(time, delta) {
     const dt = delta/1000;
     if (this.attackCooldown > 0) this.attackCooldown -= dt;
     if (this.skillCooldown > 0) this.skillCooldown -= dt;
     document.getElementById("skill-btn").classList.toggle("cooldown", this.skillCooldown > 0);
+
+    // Maná del Domador
+    if (saveData.class === "summoner") {
+      saveData.mana = Math.min(saveData.manaMax, saveData.mana + dt * 6);
+      const perm = this.pets.find(p => p.isPermanent && p.sprite && p.sprite.active);
+      if (perm) {
+        const enCombate = this.mobs.some(m => m.sprite && m.sprite.active &&
+          Phaser.Math.Distance.Between(perm.sprite.x, perm.sprite.y, m.sprite.x, m.sprite.y) < 160);
+        if (enCombate) saveData.mana = Math.max(0, saveData.mana - dt * 2);
+      }
+    }
+
+    // Día/Noche (luz suave)
+    this.dayNight = (this.dayNight + dt / 180) % 1;
+    const hour = this.dayNight * 24;
+    let darkA = 0;
+    if (hour >= 19 || hour < 5) darkA = 0.5;
+    else if (hour >= 17 && hour < 19) darkA = ((hour - 17) / 2) * 0.5;
+    else if (hour >= 5 && hour < 7) darkA = ((7 - hour) / 2) * 0.5;
+    if (this.isUnderground) darkA = 0.55;
+    if (this.lightRT && this.player) {
+      this.lightRT.clear();
+      if (darkA > 0.01) {
+        this.lightRT.fill(0x040814, darkA);
+        this._lightImg.setScale(this.isUnderground ? 2.2 : 1.8);
+        this.lightRT.erase(this._lightImg, this.player.x, this.player.y);
+        if (!this.isUnderground && this.npcSprites) {
+          this._lightImg.setScale(1.2);
+          this.npcSprites.forEach(n => this.lightRT.erase(this._lightImg, n.sprite.x, n.sprite.y));
+        }
+      }
+    }
+
+    // Movimiento
     const speed = 180; let vx = 0, vy = 0;
     if (this.joy.active && !this.shopOpen && !this.invOpen) { vx = this.joy.dx*speed; vy = this.joy.dy*speed; }
     else if (this.keys && !this.shopOpen && !this.invOpen) {
@@ -814,17 +1038,23 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
     }
     this.player.body.setVelocity(vx, vy);
     animateCharacter(this.player, dt, vx, vy);
+    if (this.playerShadow) { this.playerShadow.x = this.player.x; this.playerShadow.y = this.player.y + 14; }
     this.nameTag.setPosition(this.player.x, this.player.y-35);
+
+    // Mobs
     const safe = this.isInSafeZone();
     this.mobs.forEach(mob => {
+      if (!mob.sprite || !mob.sprite.active) return;
       const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, mob.sprite.x, mob.sprite.y);
-      if (dist < 150 && !safe) {
+      let stunned = mob.stunnedUntil && this.time.now < mob.stunnedUntil;
+      if (dist < 150 && !safe && !stunned) {
         const ang = Math.atan2(this.player.y - mob.sprite.y, this.player.x - mob.sprite.x);
         mob.sprite.body.setVelocity(Math.cos(ang)*mob.data.speed, Math.sin(ang)*mob.data.speed);
         if (dist < 35 && time - mob.lastAttack > 1000) {
           mob.lastAttack = time; this.playerHp -= mob.data.atk;
-          saveData.skills.def++; if (saveData.skills.def >= 50) { saveData.skills.def = 0; saveData.skills.defLv++; saveData.hpBonus += 3; recalcStats(); this.showToast("🛡️ ¡Defensa subió a Nv " + saveData.skills.defLv + "!"); }
-          this.showToast("¡" + mob.data.name + " te atacó! -" + mob.data.atk);
+          saveData.skills.def++; if (saveData.skills.def >= 50) { saveData.skills.def = 0; saveData.skills.defLv++; saveData.hpBonus += 3; recalcStats(); this.showToast("🛡️ ¡Defensa subió!"); }
+          floatDmg(this, this.player.x, this.player.y - 20, "-" + mob.data.atk, "#ff4444");
+          this.cameras.main.shake(120, 0.008);
           if (this.playerHp <= 0) {
             this.applyDeathPenalty();
             if (this.isUnderground) { saveData.zone = "village"; saveData.x = 25; saveData.y = 20; this.saveGame(); this.scene.restart(); return; }
@@ -833,12 +1063,82 @@ function createProjectile(scene, fx, fy, tx, ty, elem, onDone) {
           this.updateHUD();
         }
       } else mob.sprite.body.setVelocity(0, 0);
+      if (mob.shadow) { mob.shadow.x = mob.sprite.x; mob.shadow.y = mob.sprite.y + mob.data.size; }
+      if (mob.barBg) { mob.barBg.x = mob.sprite.x; mob.barBg.y = mob.sprite.y - mob.data.size - 10; }
+      if (mob.barFill) { mob.barFill.x = mob.sprite.x - 13; mob.barFill.y = mob.sprite.y - mob.data.size - 10; }
       mob.hpTag.setPosition(mob.sprite.x, mob.sprite.y - mob.data.size - 14);
     });
+
+    // Esbirros del Nigromante
+    if (this.minions) this.minions.forEach(m => {
+      if (!m.sprite || !m.sprite.active) return;
+      if (!m.isPermanent && this.time.now > m.expiresAt) {
+        m.sprite.destroy(); m.hpTag.destroy();
+        this.minions = this.minions.filter(x => x !== m); return;
+      }
+      let t = null, md = 170;
+      this.mobs.forEach(mob => { const d = Phaser.Math.Distance.Between(m.sprite.x, m.sprite.y, mob.sprite.x, mob.sprite.y); if (d < md) { md = d; t = mob; } });
+      if (t) {
+        const ang = Math.atan2(t.sprite.y - m.sprite.y, t.sprite.x - m.sprite.x);
+        if (md > 32) m.sprite.body.setVelocity(Math.cos(ang)*m.speed, Math.sin(ang)*m.speed);
+        else { m.sprite.body.setVelocity(0,0); if (time - m.lastAttack > 1000) { m.lastAttack = time; t.hp -= m.atk; t.hpTag.setText(Math.max(0, t.hp)); if (t.hp <= 0) this.killMob(t); } }
+      } else {
+        const dp = Phaser.Math.Distance.Between(m.sprite.x, m.sprite.y, this.player.x, this.player.y);
+        if (dp > 90) { const ang = Math.atan2(this.player.y - m.sprite.y, this.player.x - m.sprite.x); m.sprite.body.setVelocity(Math.cos(ang)*m.speed, Math.sin(ang)*m.speed); }
+        else m.sprite.body.setVelocity(0, 0);
+      }
+      m.hpTag.setPosition(m.sprite.x, m.sprite.y - 16);
+    });
+
+    // Mascotas del Domador
+    if (this.pets) this.pets.forEach(p => {
+      if (!p.sprite || !p.sprite.active) return;
+      if (!p.isPermanent && time > p.expiresAt) { p.sprite.destroy(); p.hpTag.destroy(); this.pets = this.pets.filter(x => x !== p); return; }
+      let t = null, md = 170;
+      this.mobs.forEach(mob => { const d = Phaser.Math.Distance.Between(p.sprite.x, p.sprite.y, mob.sprite.x, mob.sprite.y); if (d < md) { md = d; t = mob; } });
+      if (t) {
+        const ang = Math.atan2(t.sprite.y - p.sprite.y, t.sprite.x - p.sprite.x);
+        if (md > 32) p.sprite.body.setVelocity(Math.cos(ang)*p.speed, Math.sin(ang)*p.speed);
+        else { p.sprite.body.setVelocity(0,0); if (time - p.lastAttack > 1000) { p.lastAttack = time; t.hp -= p.atk; t.hpTag.setText(Math.max(0, t.hp)); if (t.hp <= 0) this.killMob(t); } }
+      } else {
+        const dp = Phaser.Math.Distance.Between(p.sprite.x, p.sprite.y, this.player.x, this.player.y);
+        if (dp > 80) { const ang = Math.atan2(this.player.y - p.sprite.y, this.player.x - p.sprite.x); p.sprite.body.setVelocity(Math.cos(ang)*p.speed, Math.sin(ang)*p.speed); }
+        else p.sprite.body.setVelocity(0, 0);
+      }
+      p.hpTag.setPosition(p.sprite.x, p.sprite.y - 16);
+    });
+
+    // Minimapa
+    const cv = document.getElementById("minimap-canvas");
+    if (cv) {
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#08120c"; ctx.fillRect(0, 0, 156, 156);
+      const scaleX = 156 / (MAP_W * TILE), scaleY = 156 / (MAP_H * TILE);
+      if (!this.isUnderground) {
+        ctx.fillStyle = "#1e8449"; ctx.fillRect(7*TILE*scaleX, 7*TILE*scaleY, 36*TILE*scaleX, 26*TILE*scaleY);
+        ctx.strokeStyle = "#7f8c8d"; ctx.lineWidth = 3; ctx.strokeRect(7*TILE*scaleX, 7*TILE*scaleY, 36*TILE*scaleX, 26*TILE*scaleY);
+      }
+      if (this.npcSprites) this.npcSprites.forEach(n => { ctx.fillStyle = "#f1c40f"; ctx.fillRect(n.sprite.x*scaleX-2, n.sprite.y*scaleY-2, 4, 4); });
+      if (this.mobs) this.mobs.forEach(m => { ctx.fillStyle = "#e74c3c"; ctx.fillRect(m.sprite.x*scaleX-1.5, m.sprite.y*scaleY-1.5, 3, 3); });
+      if (this.player) { ctx.fillStyle = "#7fe3ff"; ctx.beginPath(); ctx.arc(this.player.x*scaleX, this.player.y*scaleY, 3.5, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+
+    // HUD posición + misión
     document.getElementById("hud-pos").textContent = Math.round(this.player.x/TILE) + "," + Math.round(this.player.y/TILE);
+    const qEl = document.getElementById("quest-text");
+    if (qEl) {
+      if (!saveData.questDone) {
+        if ((saveData.questKills || 0) < 5) qEl.textContent = "Mata mobs (" + (saveData.questKills||0) + "/5)";
+        else { saveData.questDone = true; saveData.coins.copper += 50; normalizeCoins(); this.updateCoinsHUD(); this.showToast("📜 ¡Misión completada! +50 cobre"); }
+      } else if (!this.isUnderground) qEl.textContent = "🕳️ Baja por la alcantarilla";
+      else qEl.textContent = "💀 Explora el subsuelo";
+    }
+
+    // Guardar cada 5s
     if (Math.floor(time/1000)%5===0 && this.lastSave !== Math.floor(time/1000)) { this.lastSave = Math.floor(time/1000); this.saveGame(); }
   }
 }
+
 function initStartScreen() {
   const grid = document.getElementById("class-grid");
   Object.keys(CLASSES).forEach(key => {
@@ -859,2928 +1159,14 @@ function startGame() {
     if (saved) {
       const data = JSON.parse(saved);
       if (data.name === playerName && data.class === selectedClass) saveData = Object.assign(saveData, data);
-      else { const cls = CLASSES[selectedClass]; saveData = { name:playerName, class:selectedClass, level:1, xp:0, hp:cls.hp, maxHp:cls.hp, baseMaxHp:cls.hp, atkBonus:0, hpBonus:0, x:25, y:20, zone:"village", branch:0, coins:{copper:100,silver:0,gold:0,crystal:0,essence:0}, inventory:new Array(64).fill(null), equipped:{weapon:null,offhand:null,armor:null}, skills:{atk:0,atkLv:1,def:0,defLv:1,main:0,mainLv:1} }; }
-    } else { const cls = CLASSES[selectedClass]; saveData = { name:playerName, class:selectedClass, level:1, xp:0, hp:cls.hp, maxHp:cls.hp, baseMaxHp:cls.hp, atkBonus:0, hpBonus:0, x:25, y:20, zone:"village", branch:0, coins:{copper:100,silver:0,gold:0,crystal:0,essence:0}, inventory:new Array(64).fill(null), equipped:{weapon:null,offhand:null,armor:null}, skills:{atk:0,atkLv:1,def:0,defLv:1,main:0,mainLv:1} }; }
+      else { const cls = CLASSES[selectedClass]; saveData = { name:playerName, class:selectedClass, level:1, xp:0, hp:cls.hp, maxHp:cls.hp, atkBonus:0, hpBonus:0, x:25, y:20, zone:"village", branch:0, coins:{copper:100,silver:0,gold:0,crystal:0,essence:0}, inventory:new Array(64).fill(null), equipped:{weapon:null,offhand:null,armor:null}, skills:{atk:0,atkLv:1,def:0,defLv:1}, souls:{}, permanentSoul:"skeleton", tamedPet:null, tamedPets:[], petFainted:false, mana:100, manaMax:100, questKills:0, questDone:false }; }
+    } else { const cls = CLASSES[selectedClass]; saveData = { name:playerName, class:selectedClass, level:1, xp:0, hp:cls.hp, maxHp:cls.hp, atkBonus:0, hpBonus:0, x:25, y:20, zone:"village", branch:0, coins:{copper:100,silver:0,gold:0,crystal:0,essence:0}, inventory:new Array(64).fill(null), equipped:{weapon:null,offhand:null,armor:null}, skills:{atk:0,atkLv:1,def:0,defLv:1}, souls:{}, permanentSoul:"skeleton", tamedPet:null, tamedPets:[], petFainted:false, mana:100, manaMax:100, questKills:0, questDone:false }; }
   } catch(e) {}
   document.getElementById("start-screen").style.display = "none";
   document.getElementById("game").style.display = "block";
   game = new Phaser.Game({ type:Phaser.AUTO, parent:"game", width:window.innerWidth, height:window.innerHeight, scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH}, physics:{default:"arcade",arcade:{debug:false}}, scene:[WorldScene] });
 }
 initStartScreen();
-// ===== ALMAS NIGROMANTE (v2.7) =====
-const MOB_LVL = { rat_small:2, slime_small:3, bat_small:4, rat_giant:12, spider:14, skeleton:16, dark_slime:18 };
-
-const _oldCreate = WorldScene.prototype.create;
-WorldScene.prototype.create = function() {
-  saveData.souls = saveData.souls || {};
-  saveData.permanentSoul = saveData.permanentSoul || "skeleton";
-  this.minions = [];
-  _oldCreate.call(this);
-  if (saveData.class === "necromancer") {
-    this.time.delayedCall(200, () => { if (this.player) this.spawnMinion(saveData.permanentSoul, true); });
-  }
-};
-
-WorldScene.prototype.spawnMinion = function(type, perm) {
-  const d = MOBS[type]; if (!d) return;
-  const s = createMobSprite(this, this.player.x + 30, this.player.y, type);
-  this.physics.add.existing(s);
-  s.body.setSize(d.size * 1.4, d.size * 1.4);
-  const tag = this.add.text(s.x, s.y - 16, (perm ? "👑 " : "") + Math.round(d.hp * 0.9), { fontSize: "8px", color: "#7fe3ff", fontStyle: "bold" }).setOrigin(0.5);
-  this.minions.push({
-    sprite: s, type, isPermanent: !!perm,
-    atk: Math.max(2, Math.round(d.atk * 0.9)),
-    speed: d.speed, hpTag: tag, lastAttack: 0,
-    expiresAt: perm ? Infinity : this.time.now + 30000
-  });
-};
-
-WorldScene.prototype.summonSoul = function(type) {
-  saveData.souls = saveData.souls || {};
-  if ((saveData.souls[type] || 0) <= 0) return;
-  const mlvl = MOB_LVL[type] || 1;
-  if (mlvl > saveData.level + 5) { this.showToast("🔒 Necesitas Nv " + (mlvl - 5)); return; }
-  const maxTemp = this.playerLevel >= 30 ? 5 : this.playerLevel >= 20 ? 4 : this.playerLevel >= 10 ? 3 : 2;
-  if (this.minions.filter(m => !m.isPermanent).length >= maxTemp) { this.showToast("💀 Máximo " + maxTemp + " esbirros"); return; }
-  saveData.souls[type]--;
-  this.spawnMinion(type, false);
-  this.showToast("💀 " + MOBS[type].name + " invocado");
-};
-
-WorldScene.prototype.setPermanentSoul = function(type) {
-  saveData.souls = saveData.souls || {};
-  if ((saveData.souls[type] || 0) <= 0) return;
-  saveData.souls[type]--;
-  this.minions.filter(m => m.isPermanent).forEach(m => {
-    if (m.sprite) m.sprite.destroy();
-    if (m.hpTag) m.hpTag.destroy();
-  });
-  this.minions = this.minions.filter(m => !m.isPermanent);
-  saveData.permanentSoul = type;
-  this.spawnMinion(type, true);
-  this.showToast("👑 " + MOBS[type].name + " es tu permanente");
-};
-
-const _oldKill = WorldScene.prototype.killMob;
-WorldScene.prototype.killMob = function(mob) {
-  if (saveData.class === "necromancer") {
-    saveData.souls = saveData.souls || {};
-    const mlvl = MOB_LVL[mob.type] || 1;
-    if (mlvl <= saveData.level + 10) {
-      saveData.souls[mob.type] = (saveData.souls[mob.type] || 0) + 1;
-      this.showToast("💀 Alma de " + mob.data.name + " capturada");
-    }
-  }
-  _oldKill.call(this, mob);
-};
-
-const _oldInvTab = WorldScene.prototype.renderInvTab;
-WorldScene.prototype.renderInvTab = function(tab) {
-  _oldInvTab.call(this, tab);
-  if (tab === "skills" && saveData.class === "necromancer") {
-    saveData.souls = saveData.souls || {};
-    const c = document.getElementById("inv-content");
-    const box = document.createElement("div");
-    box.className = "skill-bar-wrap";
-    box.innerHTML = "<b>💀 ALMAS CAPTURADAS</b><br>";
-    const keys = Object.keys(saveData.souls).filter(k => saveData.souls[k] > 0);
-    if (!keys.length) box.innerHTML += "<small>Mata mobs para capturar almas</small>";
-    keys.forEach(k => {
-      const row = document.createElement("div");
-      row.style.marginTop = "6px";
-      row.innerHTML = `<span style="font-size:11px">${MOBS[k].name} (x${saveData.souls[k]})</span><br>`;
-      const b1 = document.createElement("button"); b1.className = "branch-btn"; b1.textContent = "Invocar";
-      b1.onclick = () => { currentScene.summonSoul(k); currentScene.renderInvTab("skills"); };
-      row.appendChild(b1);
-      if (k !== saveData.permanentSoul) {
-        const b2 = document.createElement("button"); b2.className = "branch-btn"; b2.textContent = "👑 Permanente";
-        b2.onclick = () => { currentScene.setPermanentSoul(k); currentScene.renderInvTab("skills"); };
-        row.appendChild(b2);
-      }
-      box.appendChild(row);
-    });
-    c.appendChild(box);
-  }
-};
-
-const _oldUpd = WorldScene.prototype.update;
-WorldScene.prototype.update = function(time, delta) {
-  _oldUpd.call(this, time, delta);
-  if (!this.minions) return;
-  this.minions.forEach(m => {
-    if (!m.sprite || !m.sprite.active) return;
-    if (!m.isPermanent && this.time.now > m.expiresAt) {
-      m.sprite.destroy(); m.hpTag.destroy();
-      this.minions = this.minions.filter(x => x !== m);
-      return;
-    }
-    let target = null, minD = 170;
-    this.mobs.forEach(mob => {
-      const d = Phaser.Math.Distance.Between(m.sprite.x, m.sprite.y, mob.sprite.x, mob.sprite.y);
-      if (d < minD) { minD = d; target = mob; }
-    });
-    if (target) {
-      const ang = Math.atan2(target.sprite.y - m.sprite.y, target.sprite.x - m.sprite.x);
-      if (minD > 32) m.sprite.body.setVelocity(Math.cos(ang) * m.speed, Math.sin(ang) * m.speed);
-      else {
-        m.sprite.body.setVelocity(0, 0);
-        if (time - m.lastAttack > 1000) {
-          m.lastAttack = time;
-          target.hp -= m.atk;
-          target.hpTag.setText(Math.max(0, target.hp));
-          if (target.hp <= 0) this.killMob(target);
-        }
-      }
-    } else {
-      const dp = Phaser.Math.Distance.Between(m.sprite.x, m.sprite.y, this.player.x, this.player.y);
-      if (dp > 90) {
-        const ang = Math.atan2(this.player.y - m.sprite.y, this.player.x - m.sprite.x);
-        m.sprite.body.setVelocity(Math.cos(ang) * m.speed, Math.sin(ang) * m.speed);
-      } else m.sprite.body.setVelocity(0, 0);
-    }
-    m.hpTag.setPosition(m.sprite.x, m.sprite.y - 16);
-  });
-};
-// ===== FIN =====
-  // ===== PARCHE v3.0: FIX NIGROMANTE + ESTÉTICA 1 =====
-CLASSES.necromancer.atk = 6;
-CLASSES.necromancer.skillDmg = 16;
-
-function floatDmg(scene, x, y, txt, color) {
-  const t = scene.add.text(x, y - 10, txt, { fontSize: "12px", color: color || "#ffffff", fontStyle: "bold" }).setOrigin(0.5).setDepth(30);
-  scene.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 700, onComplete: () => t.destroy() });
-}
-
-function hitBurst(scene, x, y, color) {
-  for (let i = 0; i < 6; i++) {
-    const p = scene.add.circle(x, y, 3, color || 0xffffff).setDepth(25);
-    const ang = Math.random() * Math.PI * 2, dist = 15 + Math.random() * 20;
-    scene.tweens.add({
-      targets: p, x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist,
-      alpha: 0, scale: 0.3, duration: 300 + Math.random() * 200,
-      onComplete: () => p.destroy()
-    });
-  }
-}
-
-// Mejora visual del mapa: flores, troncos y copas bonitas
-const _oldCreateV3 = WorldScene.prototype.create;
-WorldScene.prototype.create = function() {
-  _oldCreateV3.call(this);
-  if (this.player) {
-    this.player.setDepth(10);
-    this.nameTag.setDepth(11);
-    this.playerShadow = this.add.ellipse(this.player.x, this.player.y + 14, 20, 8, 0x000000, 0.35).setDepth(2);
-  }
-  if (this.npcSprites) this.npcSprites.forEach(n => {
-    n.sprite.setDepth(10); n.tag.setDepth(11);
-    this.add.ellipse(n.sprite.x, n.sprite.y + 14, 20, 8, 0x000000, 0.35).setDepth(2);
-  });
-  if (this.mobs) this.mobs.forEach(m => {
-    m.sprite.setDepth(10); m.hpTag.setDepth(11);
-    m.shadow = this.add.ellipse(m.sprite.x, m.sprite.y + 12, m.data.size * 2.2, m.data.size * 0.8, 0x000000, 0.3).setDepth(2);
-  });
-
-  const g = this.add.graphics().setDepth(5);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const t = this.MAP[y][x], px = x * TILE, py = y * TILE;
-      if (t === 0 && Math.random() < 0.12) {
-        const cols = [0xff6b9d, 0xffe66d, 0xffffff, 0xa29bfe];
-        g.fillStyle(cols[Math.floor(Math.random() * cols.length)], 0.9);
-        g.fillCircle(px + 8 + Math.random() * 16, py + 8 + Math.random() * 16, 2);
-      }
-      if (t === 1) {
-        g.fillStyle(0x5d4037, 1);
-        g.fillRect(px + 13, py + 16, 6, 12);
-        g.fillStyle(0x1b5e20, 1);
-        g.fillCircle(px + 16, py + 12, 13);
-        g.fillStyle(0x2e7d32, 1);
-        g.fillCircle(px + 12, py + 9, 7);
-        g.fillCircle(px + 21, py + 10, 6);
-      }
-    }
-  }
-};
-
-// Mejora al crear mobs: barra de vida visual + profundidad
-const _oldCreateMobV3 = WorldScene.prototype.createMob;
-WorldScene.prototype.createMob = function(type, x, y) {
-  const mob = _oldCreateMobV3.call(this, type, x, y);
-  if (mob && mob.sprite) {
-    mob.sprite.setDepth(10); mob.hpTag.setDepth(12);
-    mob.shadow = this.add.ellipse(mob.sprite.x, mob.sprite.y + mob.data.size, mob.data.size * 2.2, mob.data.size * 0.8, 0x000000, 0.3).setDepth(2);
-    mob.barBg = this.add.rectangle(mob.sprite.x, mob.sprite.y - mob.data.size - 10, 26, 4, 0x000000).setDepth(11);
-    mob.barFill = this.add.rectangle(mob.sprite.x - 13, mob.sprite.y - mob.data.size - 10, 26, 3, 0xe74c3c).setOrigin(0, 0.5).setDepth(12);
-  }
-  return mob;
-};
-
-// Daño con números flotantes y partículas
-WorldScene.prototype.damageMob = function(mob, dmg) {
-  if (mob.stunnedUntil && this.time.now < mob.stunnedUntil) dmg = Math.round(dmg * 1.25);
-  mob.hp -= dmg;
-  mob.hpTag.setText(Math.max(0, mob.hp));
-  floatDmg(this, mob.sprite.x, mob.sprite.y - 12, "-" + dmg, "#ff6b6b");
-  hitBurst(this, mob.sprite.x, mob.sprite.y, 0xffeb3b);
-  this.tweens.add({ targets: mob.sprite, alpha: 0.5, duration: 70, yoyo: true });
-  if (mob.barFill) {
-    const pct = Math.max(0, mob.hp / mob.maxHp);
-    mob.barFill.width = 26 * pct;
-  }
-  if (mob.hp <= 0) {
-    hitBurst(this, mob.sprite.x, mob.sprite.y, mob.data.color);
-    this.killMob(mob);
-  } else if (!mob._weakTriggered && mob.hp <= mob.maxHp * 0.3) {
-    mob._weakTriggered = true;
-    mob.stunnedUntil = this.time.now + 4000;
-    mob.hpTag.setText("💫 " + Math.max(0, mob.hp));
-    this.showToast("💫 ¡" + mob.data.name + " debilitado!");
-  }
-};
-
-// Ataque de mobs al jugador con número flotante y sacudida de cámara
-const _oldUpdateV3 = WorldScene.prototype.update;
-WorldScene.prototype.update = function(time, delta) {
-  _oldUpdateV3.call(this, time, delta);
-
-  if (this.playerShadow) { this.playerShadow.x = this.player.x; this.playerShadow.y = this.player.y + 14; }
-
-  if (this.mobs) this.mobs.forEach(mob => {
-    if (mob.shadow) { mob.shadow.x = mob.sprite.x; mob.shadow.y = mob.sprite.y + mob.data.size; }
-    if (mob.barBg) { mob.barBg.x = mob.sprite.x; mob.barBg.y = mob.sprite.y - mob.data.size - 10; }
-    if (mob.barFill) { mob.barFill.x = mob.sprite.x - 13; mob.barFill.y = mob.sprite.y - mob.data.size - 10; }
-    if (mob.sprite && mob.sprite.active && this.player) {
-      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, mob.sprite.x, mob.sprite.y);
-      if (d < 40 && !this.isInSafeZone() && time - (mob._lastVisHit || 0) > 1000 && time - mob.lastAttack < 100) {
-        mob._lastVisHit = time;
-        floatDmg(this, this.player.x, this.player.y - 20, "-" + mob.data.atk, "#ff4444");
-        this.cameras.main.shake(120, 0.008);
-      }
-    }
-  });
-
-  // Botón de re-invocar esbirro permanente en pestaña Skills
-  const c = document.getElementById("inv-content");
-  if (this.invOpen && saveData.class === "necromancer" && c && !document.getElementById("perm-minion-btn")) {
-    const box = document.createElement("div");
-    box.id = "perm-minion-box";
-    box.className = "skill-bar-wrap";
-    const permType = saveData.permanentSoul || "skeleton";
-    const hasPerm = this.minions && this.minions.some(m => m.isPermanent && m.sprite && m.sprite.active);
-    box.innerHTML = `<b>👑 Esbirro permanente:</b> ${MOBS[permType].name} ${hasPerm ? "✅" : "💀 caído"} `;
-    const btn = document.createElement("button");
-    btn.id = "perm-minion-btn";
-    btn.className = "branch-btn";
-    btn.textContent = hasPerm ? "Activo" : "Re-invocar";
-    btn.disabled = hasPerm;
-    btn.onclick = () => {
-      if (this.minions.some(m => m.isPermanent && m.sprite && m.sprite.active)) return;
-      this.spawnMinion(permType, true);
-      this.showToast("👑 " + MOBS[permType].name + " re-invocado");
-      box.remove(); this.renderInvTab("skills");
-    };
-    c.appendChild(box);
-  }
-};
-// ===== FIN PARCHE v3.0 =====
-  // ===== REALISMO PLAY STORE - BLOQUE 1: PIXEL ART + AUDIO + UI =====
-(function() {
-  const st = document.createElement("style");
-  st.textContent = `
-    #minimap-box { position: fixed; top: 128px; left: 8px; width: 78px; height: 78px; border-radius: 50%; border: 2px solid #7fe3ff; background: rgba(5,10,20,0.85); z-index: 15; overflow: hidden; box-shadow: 0 0 10px rgba(127,227,255,0.4); }
-    #minimap-canvas { width: 100%; height: 100%; }
-    #quest-box { position: fixed; top: 128px; right: 8px; width: 132px; background: linear-gradient(180deg,rgba(18,22,40,0.92),rgba(8,10,20,0.92)); border: 1px solid rgba(241,196,15,0.5); border-radius: 10px; padding: 6px 8px; z-index: 15; font-size: 9.5px; line-height: 1.35; color: #eee; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
-    #quest-box b { color: #f1c40f; font-size: 10px; display: block; margin-bottom: 2px; }
-    #sound-btn { position: fixed; top: 96px; right: 8px; width: 38px; height: 38px; background: rgba(241,196,15,0.85); border: 2px solid rgba(255,255,255,0.3); border-radius: 10px; z-index: 15; display: flex; justify-content: center; align-items: center; font-size: 17px; cursor: pointer; }
-    #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 9; box-shadow: inset 0 0 90px rgba(0,0,0,0.65); }
-    .dmg-pop { font-weight: 900; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000; }
-  `;
-  document.head.appendChild(st);
-  const g = document.getElementById("game");
-  const mm = document.createElement("div"); mm.id = "minimap-box"; mm.innerHTML = `<canvas id="minimap-canvas" width="156" height="156"></canvas>`;
-  g.appendChild(mm);
-  const qb = document.createElement("div"); qb.id = "quest-box"; qb.innerHTML = `<b>📜 MISIÓN</b><span id="quest-text">Explorando...</span>`;
-  g.appendChild(qb);
-  const sb = document.createElement("div"); sb.id = "sound-btn"; sb.textContent = "🔊";
-  sb.onclick = () => { if (window.AudioSys) { sb.textContent = AudioSys.toggle() ? "🔊" : "🔇"; } };
-  g.appendChild(sb);
-  const vg = document.createElement("div"); vg.id = "vignette"; document.body.appendChild(vg);
-})();
-
-// --- AUDIO PROCEDURAL (WebAudio, sin archivos externos) ---
-const AudioSys = (function() {
-  let ctx = null, musicOn = true, musicTimer = null, step = 0;
-  function init() {
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
-    if (ctx && ctx.state === "suspended") ctx.resume();
-  }
-  function tone(freq, dur, type, vol, slideTo) {
-    if (!ctx || !musicOn) return;
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type || "square"; o.frequency.setValueAtTime(freq, ctx.currentTime);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
-    g.gain.setValueAtTime((vol || 0.12), ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
-  }
-  function noise(dur, vol) {
-    if (!ctx || !musicOn) return;
-    const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
-    const d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
-    const s = ctx.createBufferSource(), g = ctx.createGain();
-    s.buffer = b; g.gain.value = vol || 0.1; s.connect(g); g.connect(ctx.destination); s.start();
-  }
-  const sfx = {
-    swing() { init(); noise(0.08, 0.08); tone(320, 0.06, "triangle", 0.05, 120); },
-    hit() { init(); tone(160, 0.09, "square", 0.1, 60); noise(0.06, 0.1); },
-    magic() { init(); tone(520, 0.08, "sine", 0.08, 880); tone(780, 0.12, "triangle", 0.06, 1200); },
-    coin() { init(); tone(988, 0.06, "square", 0.06); setTimeout(() => tone(1319, 0.09, "square", 0.06), 55); },
-    hurt() { init(); tone(220, 0.14, "sawtooth", 0.12, 80); },
-    levelup() { init(); [523,659,784,1047].forEach((f,i) => setTimeout(() => tone(f, 0.14, "triangle", 0.1), i*90)); },
-    tame() { init(); tone(440, 0.1, "sine", 0.08, 660); setTimeout(() => tone(660, 0.18, "sine", 0.08, 880), 100); },
-    ui() { init(); tone(600, 0.04, "sine", 0.05); },
-    die() { init(); tone(300, 0.3, "sawtooth", 0.12, 60); }
-  };
-  function startMusic() {
-    init(); if (!ctx || musicTimer) return;
-    const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25];
-    musicTimer = setInterval(() => {
-      if (!musicOn || !ctx) return;
-      const n = scale[(step * 3 + Math.floor(step/4)) % scale.length];
-      tone(n, 0.35, "triangle", 0.025);
-      if (step % 4 === 0) tone(n/2, 0.5, "sine", 0.03);
-      step++;
-    }, 420);
-  }
-  return {
-    sfx: (name) => { if (sfx[name]) sfx[name](); },
-    startMusic, init,
-    toggle() { musicOn = !musicOn; if (musicOn) init(); return musicOn; }
-  };
-})();
-
-// --- GENERADOR DE TEXTURAS PIXEL ART ---
-const PixelTextures = {
-  init(scene) {
-    if (this.done) return; this.done = true;
-    const mk = (key, w, h, fn) => {
-      const cv = scene.textures.createCanvas(key, w, h);
-      if (!cv) return; const c = cv.getContext(); fn(c, w, h); cv.refresh();
-    };
-    const px = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-    // Textura dummy para parches anteriores
-    mk("flare", 4, 4, (c) => px(c,0,0,4,4,"#ffffff"));
-    // Máscara de luz radial
-    mk("light_mask", 128, 128, (c) => {
-      const gr = c.createRadialGradient(64,64,6, 64,64,64);
-      gr.addColorStop(0, "rgba(255,255,255,1)");
-      gr.addColorStop(0.55, "rgba(255,255,255,0.55)");
-      gr.addColorStop(1, "rgba(255,255,255,0)");
-      c.fillStyle = gr; c.fillRect(0,0,128,128);
-    });
-    // Hoja de slash
-    mk("slash", 48, 48, (c) => {
-      c.strokeStyle = "#ffffff"; c.lineWidth = 4; c.beginPath();
-      c.arc(24,24, 18, -1.1, 1.1); c.stroke();
-      c.strokeStyle = "rgba(127,227,255,0.7)"; c.lineWidth = 2; c.beginPath(); c.arc(24,24, 14, -0.9, 0.9); c.stroke();
-    });
-    // Personajes pixel art (48x48)
-    const drawChar = (key, cols) => mk(key, 48, 48, (c) => {
-      // piernas
-      px(c, 18, 34, 5, 8, "#2c2c34"); px(c, 25, 34, 5, 8, "#2c2c34");
-      // botas
-      px(c, 17, 41, 7, 3, "#1a1210"); px(c, 24, 41, 7, 3, "#1a1210");
-      // cuerpo/túnica
-      px(c, 16, 20, 16, 15, cols.armor); px(c, 18, 20, 12, 4, cols.trim);
-      // brazos
-      px(c, 12, 22, 4, 10, cols.armor); px(c, 32, 22, 4, 10, cols.armor);
-      // cabeza
-      px(c, 18, 8, 12, 12, "#ffdbac");
-      // ojos
-      px(c, 21, 13, 2, 2, "#111"); px(c, 26, 13, 2, 2, "#111");
-      // detalles cabeza / arma
-      if (cols.hat === "helmet") { px(c, 17, 6, 14, 6, "#95a5a6"); px(c, 22, 3, 4, 4, "#e74c3c"); }
-      if (cols.hat === "hood") { px(c, 16, 5, 16, 8, cols.hood); px(c, 14, 10, 5, 12, cols.hood); px(c, 29, 10, 5, 12, cols.hood); }
-      if (cols.hat === "wizard") { px(c, 18, 3, 12, 5, cols.hood); px(c, 22, 0, 5, 4, cols.hood); px(c, 14, 7, 20, 3, cols.hood); }
-      if (cols.hat === "halo") { px(c, 17, 4, 14, 3, "#f1c40f"); }
-      if (cols.hat === "horns") { px(c, 15, 5, 4, 4, "#d2b48c"); px(c, 29, 5, 4, 4, "#d2b48c"); }
-      // arma
-      if (cols.weapon === "sword") { px(c, 35, 14, 3, 18, "#dfe6e9"); px(c, 33, 26, 7, 2, "#f1c40f"); px(c, 13, 20, 8, 10, "#3498db"); }
-      if (cols.weapon === "daggers") { px(c, 34, 20, 2, 10, "#dfe6e9"); px(c, 12, 20, 2, 10, "#dfe6e9"); }
-      if (cols.weapon === "bow") { px(c, 35, 14, 2, 16, "#8b4513"); px(c, 33, 15, 2, 14, "#dcdcdc"); }
-      if (cols.weapon === "staff") { px(c, 35, 10, 3, 26, "#5d4037"); px(c, 33, 6, 7, 6, cols.orb); }
-      if (cols.weapon === "scythe") { px(c, 35, 8, 3, 28, "#17202a"); px(c, 35, 6, 10, 4, "#bdc3c7"); }
-    });
-    drawChar("char_guardian", { armor:"#2980b9", trim:"#f1c40f", hat:"helmet", weapon:"sword" });
-    drawChar("char_stalker", { armor:"#4a235a", trim:"#e74c3c", hood:"#6c3483", hat:"hood", weapon:"daggers" });
-    drawChar("char_rogue", { armor:"#1e5631", trim:"#a3cb38", hood:"#27ae60", hat:"hood", weapon:"bow" });
-    drawChar("char_mage", { armor:"#5b2c6f", trim:"#f4d03f", hood:"#2c3e50", hat:"wizard", weapon:"staff", orb:"#f4d03f" });
-    drawChar("char_arcanist", { armor:"#1f618d", trim:"#5dade2", hood:"#2c3e50", hat:"wizard", weapon:"staff", orb:"#ff6b1a" });
-    drawChar("char_healer", { armor:"#f9e79f", trim:"#f1c40f", hat:"halo", weapon:"staff", orb:"#ffffff" });
-    drawChar("char_summoner", { armor:"#1e8449", trim:"#d2b48c", hat:"horns", weapon:"staff", orb:"#8b6f47" });
-    drawChar("char_necromancer", { armor:"#34495e", trim:"#f4d03f", hood:"#1c2833", hat:"hood", weapon:"scythe" });
-    // NPCs
-    drawChar("npc_blacksmith", { armor:"#6e2c00", trim:"#e67e22", hat:"none", weapon:"none" });
-    drawChar("npc_merchant", { armor:"#145a32", trim:"#f1c40f", hat:"hood", weapon:"none" });
-    drawChar("npc_healer", { armor:"#fdfefe", trim:"#f1c40f", hat:"halo", weapon:"staff", orb:"#ffffff" });
-    drawChar("npc_alchemist", { armor:"#4a235a", trim:"#8e44ad", hood:"#4a235a", hat:"wizard", weapon:"none" });
-    // Mobs pixel art
-    const drawMob = (key, fn) => mk(key, 40, 40, fn);
-    drawMob("mob_rat_small", (c) => {
-      px(c, 8, 20, 22, 10, "#8b7355"); px(c, 24, 14, 10, 10, "#8b7355");
-      px(c, 23, 10, 5, 5, "#8b7355"); px(c, 30, 10, 5, 5, "#8b7355");
-      px(c, 30, 17, 3, 3, "#ff0000"); px(c, 4, 23, 8, 2, "#ffb3c6");
-      px(c, 12, 30, 4, 4, "#5d4037"); px(c, 24, 30, 4, 4, "#5d4037");
-    });
-    drawMob("mob_rat_giant", (c) => {
-      px(c, 4, 18, 28, 14, "#5d4037"); px(c, 24, 10, 12, 12, "#5d4037");
-      px(c, 22, 6, 5, 5, "#5d4037"); px(c, 31, 6, 5, 5, "#5d4037");
-      px(c, 31, 14, 4, 4, "#ff0000"); px(c, 2, 22, 6, 3, "#ffb3c6");
-      px(c, 32, 20, 3, 4, "#ffffff"); px(c, 32, 24, 3, 4, "#ffffff");
-    });
-    drawMob("mob_slime_small", (c) => {
-      px(c, 8, 18, 24, 14, "#2ecc71"); px(c, 12, 14, 16, 6, "#2ecc71");
-      px(c, 14, 20, 5, 4, "#a9dfbf"); px(c, 14, 24, 3, 3, "#111"); px(c, 24, 24, 3, 3, "#111");
-    });
-    drawMob("mob_dark_slime", (c) => {
-      px(c, 6, 16, 28, 16, "#6c3483"); px(c, 10, 12, 20, 6, "#6c3483");
-      px(c, 12, 19, 6, 4, "#bb8fce"); px(c, 14, 24, 4, 3, "#f4d03f"); px(c, 23, 24, 4, 3, "#f4d03f");
-    });
-    drawMob("mob_bat_small", (c) => {
-      px(c, 15, 16, 10, 10, "#6c3483");
-      px(c, 4, 12, 12, 8, "#4a235a"); px(c, 24, 12, 12, 8, "#4a235a");
-      px(c, 17, 19, 2, 2, "#ffeb3b"); px(c, 22, 19, 2, 2, "#ffeb3b");
-    });
-    drawMob("mob_skeleton", (c) => {
-      px(c, 15, 6, 12, 10, "#e8e8e0"); px(c, 17, 10, 3, 3, "#111"); px(c, 23, 10, 3, 3, "#111");
-      px(c, 18, 22, 6, 12, "#e8e8e0"); px(c, 13, 22, 4, 2, "#e8e8e0"); px(c, 25, 22, 4, 2, "#e8e8e0");
-      px(c, 14, 24, 2, 8, "#e8e8e0"); px(c, 26, 24, 2, 8, "#e8e8e0");
-      px(c, 15, 34, 3, 4, "#e8e8e0"); px(c, 24, 34, 3, 4, "#e8e8e0");
-    });
-    drawMob("mob_spider", (c) => {
-      px(c, 13, 15, 14, 12, "#1a1a1a");
-      px(c, 6, 12, 8, 2, "#1a1a1a"); px(c, 26, 12, 8, 2, "#1a1a1a");
-      px(c, 5, 20, 9, 2, "#1a1a1a"); px(c, 26, 20, 9, 2, "#1a1a1a");
-      px(c, 8, 27, 7, 2, "#1a1a1a"); px(c, 25, 27, 7, 2, "#1a1a1a");
-      px(c, 15, 18, 3, 3, "#e74c3c"); px(c, 22, 18, 3, 3, "#e74c3c");
-    });
-    // Casas (base y techo por separado para Y-sorting)
-    const roofCols = [["#c0392b","#e74c3c"], ["#1e8449","#27ae60"], ["#1f618d","#3498db"], ["#6c3483","#8e44ad"]];
-    roofCols.forEach((rc, i) => {
-      mk("house_base_"+i, 128, 96, (c) => {
-        px(c, 0, 24, 128, 72, "#e6d5b8"); // pared
-        px(c, 0, 24, 128, 4, "#8b6f47"); px(c, 0, 92, 128, 4, "#7f8c8d");
-        // vigas madera
-        px(c, 0, 24, 6, 72, "#8b4513"); px(c, 122, 24, 6, 72, "#8b4513"); px(c, 0, 24, 128, 6, "#8b4513");
-        // puerta
-        px(c, 52, 54, 24, 42, "#5d4037"); px(c, 56, 58, 16, 34, "#4a2a18"); px(c, 68, 74, 3, 3, "#f1c40f");
-        // ventanas con luz
-        px(c, 16, 44, 18, 18, "#f1c40f"); px(c, 15, 43, 20, 4, "#8b4513"); px(c, 24, 44, 2, 18, "#8b4513"); px(c, 16, 52, 18, 2, "#8b4513");
-        px(c, 94, 44, 18, 18, "#f1c40f"); px(c, 93, 43, 20, 4, "#8b4513"); px(c, 102, 44, 2, 18, "#8b4513"); px(c, 94, 52, 18, 2, "#8b4513");
-      });
-      mk("house_roof_"+i, 144, 84, (c) => {
-        c.fillStyle = rc[1]; c.beginPath(); c.moveTo(0, 76); c.lineTo(72, 4); c.lineTo(144, 76); c.closePath(); c.fill();
-        c.fillStyle = rc[0];
-        for (let y = 20; y < 76; y += 10) for (let x = 10; x < 134; x += 16) {
-          const xx = x + ((y/10)%2)*8; if (xx < 136) px(c, xx, y, 12, 4, rc[0]);
-        }
-        px(c, 100, 0, 14, 22, "#7f8c8d"); px(c, 98, 0, 18, 4, "#566573"); // chimenea
-      });
-    });
-    // Árbol pixel art (dos variaciones)
-    mk("tree_pixel", 48, 64, (c) => {
-      px(c, 20, 36, 8, 24, "#5d4037"); px(c, 18, 52, 12, 4, "#4a2a18");
-      px(c, 10, 18, 28, 20, "#1b5e20"); px(c, 6, 24, 36, 12, "#1b5e20");
-      px(c, 14, 10, 20, 12, "#2e7d32"); px(c, 16, 14, 8, 6, "#4caf50"); px(c, 24, 20, 6, 4, "#66bb6a");
-    });
-    mk("barrel", 24, 28, (c) => {
-      px(c, 2, 4, 20, 22, "#8b4513"); px(c, 2, 4, 20, 3, "#a0522d"); px(c, 2, 12, 20, 3, "#5d4037"); px(c, 2, 21, 20, 3, "#5d4037");
-    });
-    mk("crate", 26, 26, (c) => {
-      px(c, 2, 2, 22, 22, "#b8860b"); px(c, 2, 2, 22, 3, "#deb887"); px(c, 2, 21, 22, 3, "#8b6508");
-      px(c, 11, 5, 4, 16, "#8b6508");
-    });
-  }
-};
-
-// Reemplazar creadores de personajes y mobs por sprites pixel art
-createCharacterSprite = function(scene, x, y, classKey, isNPC, npcData) {
-  const c = scene.add.container(x, y);
-  let texKey = "char_" + classKey;
-  if (isNPC && npcData) texKey = "npc_" + npcData.type;
-  const img = scene.add.image(0, -6, texKey).setOrigin(0.5, 0.65);
-  c.add(img);
-  c.pixelImg = img;
-  c.legLeft = { y: 12 }; c.legRight = { y: 12 };
-  c.weapon = null; c.facing = 1; c.walkTime = 0; c.isNPC = !!isNPC;
-  return c;
-};
-createMobSprite = function(scene, x, y, type) {
-  const c = scene.add.container(x, y);
-  const img = scene.add.image(0, -4, "mob_" + type).setOrigin(0.5, 0.6);
-  if (type === "rat_giant") img.setScale(1.3);
-  if (type === "dark_slime") img.setScale(1.25);
-  if (type === "spider") img.setScale(1.2);
-  c.add(img);
-  c.pixelImg = img;
-  c.mobData = MOBS[type];
-  return c;
-};
-animateCharacter = function(char, dt, vx, vy) {
-  if (char.isNPC || char.isMob) return;
-  const img = char.pixelImg;
-  if (!img) return;
-  if (Math.abs(vx) > 10 || Math.abs(vy) > 10) {
-    char.walkTime += dt * 12;
-    img.y = -6 + Math.abs(Math.sin(char.walkTime)) * -4;
-    if (vx > 10 && char.facing !== 1) { char.facing = 1; img.scaleX = 1; }
-    else if (vx < -10 && char.facing !== -1) { char.facing = -1; img.scaleX = -1; }
-  } else {
-    img.y = -6 + Math.sin(char.walkTime * 2) * 1;
-  }
-};
-animateAttack = function(char) {
-  if (!char.scene) return;
-  const dir = char.facing || 1;
-  const sl = char.scene.add.image(char.x + dir * 22, char.y - 4, "slash");
-  if (dir < 0) sl.scaleX = -1;
-  sl.setDepth(char.y + 50);
-  char.scene.tweens.add({ targets: sl, alpha: 0, scale: 1.4, duration: 160, onComplete: () => sl.destroy() });
-  if (window.AudioSys) AudioSys.sfx("swing");
-};
-// ===== FIN BLOQUE 1 =====
-  // ===== REALISMO PLAY STORE - BLOQUE 2: MAPA PIXEL, Y-SORT, JUICE, DÍA/NOCHE =====
-function makeTileTextures(scene) {
-  const mk = (key, fn) => {
-    if (scene.textures.exists(key)) return;
-    const cv = scene.textures.createCanvas(key, 32, 32);
-    const c = cv.getContext(); fn(c); cv.refresh();
-  };
-  const px = (c,x,y,w,h,col) => { c.fillStyle = col; c.fillRect(x,y,w,h); };
-  mk("tile_grass", c => {
-    px(c,0,0,32,32,"#2d6a4f");
-    px(c,4,6,2,2,"#3a8060"); px(c,18,4,2,2,"#3a8060"); px(c,24,16,2,2,"#245840");
-    px(c,10,20,2,2,"#3a8060"); px(c,2,26,2,2,"#245840"); px(c,28,28,2,2,"#3a8060");
-  });
-  mk("tile_path", c => {
-    px(c,0,0,32,32,"#8f8b84");
-    px(c,2,2,10,10,"#a19d95"); px(c,16,4,12,10,"#7a766f");
-    px(c,4,18,12,10,"#7a766f"); px(c,18,18,10,10,"#a19d95");
-    px(c,0,15,32,1,"#6f6b64"); px(c,15,0,1,32,"#6f6b64");
-  });
-  mk("tile_water", c => {
-    px(c,0,0,32,32,"#1e5f8c");
-    px(c,2,4,10,2,"#5dade2"); px(c,16,10,10,2,"#85c1e9");
-    px(c,6,18,12,2,"#5dade2"); px(c,20,24,8,2,"#85c1e9");
-  });
-  mk("tile_wall", c => {
-    px(c,0,0,32,32,"#7f8c8d");
-    px(c,0,0,32,4,"#95a5a6"); px(c,0,28,32,4,"#566573");
-    for (let y=4; y<28; y+=8) {
-      px(c,0,y,32,1,"#566573");
-      for (let x=0; x<32; x+=16) px(c,x + ((y/8)%2)*8, y, 1, 8, "#566573");
-    }
-  });
-  mk("tile_house", c => {
-    px(c,0,0,32,32,"#e6d5b8");
-    px(c,0,0,4,32,"#8b4513"); px(c,28,0,4,32,"#8b4513");
-  });
-  mk("tile_door", c => {
-    px(c,0,0,32,32,"#5d4037");
-    px(c,4,4,24,28,"#4a2a18");
-    px(c,22,16,3,3,"#f1c40f");
-  });
-  mk("tile_hole", c => {
-    px(c,0,0,32,32,"#4a4a4a");
-    px(c,4,4,24,24,"#111111");
-    px(c,8,8,16,16,"#000000");
-    px(c,14,14,4,4,"#ffcc33");
-  });
-  mk("tile_stair", c => {
-    px(c,0,0,32,32,"#a88b5e");
-    for (let i=0; i<4; i++) px(c, i*2, i*7, 32-i*4, 5, i%2 ? "#8c6f47" : "#c2a372");
-  });
-  mk("tile_ug_floor", c => {
-    px(c,0,0,32,32,"#2a2035");
-    px(c,3,5,2,2,"#382b47"); px(c,18,9,2,2,"#1f1728"); px(c,24,22,2,2,"#382b47");
-  });
-  mk("tile_ug_wall", c => {
-    px(c,0,0,32,32,"#1a1020");
-    px(c,0,0,32,3,"#2a2035"); px(c,0,16,32,2,"#241a2e");
-    px(c,14,0,2,16,"#241a2e"); px(c,28,16,2,16,"#241a2e");
-  });
-}
-
-function updateMinimap(scene) {
-  const cv = document.getElementById("minimap-canvas");
-  if (!cv) return;
-  const ctx = cv.getContext("2d");
-  ctx.fillStyle = "#08120c"; ctx.fillRect(0, 0, 156, 156);
-  const scaleX = 156 / (MAP_W * TILE), scaleY = 156 / (MAP_H * TILE);
-  // Muralla aldeana
-  if (!scene.isUnderground) {
-    ctx.strokeStyle = "#7f8c8d"; ctx.lineWidth = 3;
-    ctx.strokeRect(7*TILE*scaleX, 7*TILE*scaleY, 36*TILE*scaleX, 26*TILE*scaleY);
-    ctx.fillStyle = "#1e8449";
-    ctx.fillRect(7*TILE*scaleX, 7*TILE*scaleY, 36*TILE*scaleX, 26*TILE*scaleY);
-  }
-  // NPCs
-  if (scene.npcSprites) scene.npcSprites.forEach(n => {
-    ctx.fillStyle = "#f1c40f";
-    ctx.fillRect(n.sprite.x*scaleX - 2, n.sprite.y*scaleY - 2, 4, 4);
-  });
-  // Mobs
-  if (scene.mobs) scene.mobs.forEach(m => {
-    ctx.fillStyle = "#e74c3c";
-    ctx.fillRect(m.sprite.x*scaleX - 1.5, m.sprite.y*scaleY - 1.5, 3, 3);
-  });
-  // Jugador
-  if (scene.player) {
-    ctx.fillStyle = "#7fe3ff";
-    ctx.beginPath(); ctx.arc(scene.player.x*scaleX, scene.player.y*scaleY, 3.5, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
-  }
-}
-
-// --- PARCHE PRINCIPAL CREATE ---
-const _oldCreateV5 = WorldScene.prototype.create;
-WorldScene.prototype.create = function() {
-  PixelTextures.init(this);
-  makeTileTextures(this);
-  _oldCreateV5.call(this);
-  if (AudioSys) { AudioSys.init(); AudioSys.startMusic(); }
-
-  // Ocultar gráficos viejos del mapa/casas/árboles para reemplazar por pixel art
-  this.children.list.forEach(o => {
-    if (o.type === "Graphics" && (o.depth === 0 || o.depth === 5)) o.setVisible(false);
-  });
-
-  // Suelo base con tileSprite
-  const baseKey = this.isUnderground ? "tile_ug_floor" : "tile_grass";
-  this.add.tileSprite(0, 0, MAP_W * TILE, MAP_H * TILE, baseKey).setOrigin(0).setDepth(-25);
-
-  // Dibujar tiles especiales y árboles con Y-sort
-  this.houseRoofs = [];
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const t = this.MAP[y][x];
-      const px = x * TILE + 16, py = y * TILE + 16;
-      if (t === 3) this.add.image(px, py, "tile_path").setDepth(-20);
-      else if (t === 2) this.add.image(px, py, "tile_water").setDepth(-20);
-      else if (t === 7) this.add.image(px, py, "tile_wall").setDepth(-20);
-      else if (t === 8) this.add.image(px, py, "tile_hole").setDepth(-20);
-      else if (t === 9) this.add.image(px, py, "tile_door").setDepth(-20);
-      else if (t === 10) this.add.image(px, py, "tile_house").setDepth(-20);
-      else if (t === 11) this.add.image(px, py, "tile_stair").setDepth(-20);
-      else if (t === 6 && this.isUnderground) this.add.image(px, py, "tile_ug_wall").setDepth(-20);
-      else if (t === 1) {
-        const tree = this.add.image(px, py + 6, "tree_pixel").setOrigin(0.5, 0.85);
-        tree.setDepth(py + 6);
-        if (Math.random() < 0.35) {
-          const flow = this.add.circle(px + (Math.random()*16-8), py + (Math.random()*16-8), 2, [0xff6b9d, 0xffe66d, 0xffffff][Math.floor(Math.random()*3)], 0.9).setDepth(-18);
-        }
-      }
-    }
-  }
-
-  // Casas pixel art con techos Y-sort + transparencia
-  if (!this.isUnderground) {
-    const housePos = [ {x:14,y:14}, {x:32,y:14}, {x:14,y:27}, {x:32,y:27} ];
-    housePos.forEach((h, i) => {
-      const cx = (h.x + 2) * TILE, cy = (h.y + 1.5) * TILE;
-      const base = this.add.image(cx, cy, "house_base_" + i).setOrigin(0.5, 0.5);
-      base.setDepth((h.y + 3) * TILE);
-      const roof = this.add.image(cx, cy - 28, "house_roof_" + i).setOrigin(0.5, 0.5);
-      roof.setDepth((h.y + 2.2) * TILE);
-      this.houseRoofs.push({ roof, hx: h.x*TILE, hy: h.y*TILE, w: 4*TILE, h: 3*TILE });
-      // Barril y caja decorativos cerca
-      if (i % 2 === 0) this.add.image(cx + 70, cy + 42, "barrel").setDepth(cy + 50);
-      else this.add.image(cx - 72, cy + 40, "crate").setDepth(cy + 48);
-    });
-    // Fuente pixel art
-    const f = this.add.container(25 * TILE, 20 * TILE).setDepth(20 * TILE);
-    const rim = this.add.circle(0, 0, 24, 0x95a5a6).setStrokeStyle(3, 0x566573);
-    const water = this.add.circle(0, 0, 19, 0x5dade2);
-    const pillar = this.add.rectangle(0, -8, 8, 18, 0xbdc3c7);
-    const top = this.add.circle(0, -18, 6, 0x85c1e9);
-    f.add([rim, water, pillar, top]);
-    this.tweens.add({ targets: water, scale: 1.08, duration: 900, yoyo: true, repeat: -1 });
-    // Letreros pixel art de casas
-    const signs = [ {x:16,y:13,t:"⚒️"}, {x:34,y:13,t:"🛒"}, {x:16,y:26,t:"✨"}, {x:34,y:26,t:"🧪"} ];
-    signs.forEach(s => this.add.text(s.x*TILE, s.y*TILE, s.t, { fontSize: "14px" }).setOrigin(0.5).setDepth(1000));
-  } else {
-    // Luces de antorchas en subsuelo
-    [[18,8],[36,12],[42,28],[14,30]].forEach(([tx,ty]) => {
-      const l = this.add.image(tx*TILE, ty*TILE, "light_mask").setDepth(5001).setBlendMode(Phaser.BlendModes.ADD).setScale(2.2).setAlpha(0.6);
-      this.tweens.add({ targets: l, alpha: 0.8, scale: 2.4, duration: 700, yoyo: true, repeat: -1 });
-    });
-  }
-
-  // Iluminación dinámica Día/Noche
-  this.dayNight = 0.25; // 0 = medianoche, 0.5 = mediodía
-  this.nightOverlay = this.add.rectangle(0, 0, window.innerWidth, window.innerHeight, 0x040814)
-    .setOrigin(0).setScrollFactor(0).setDepth(10000).setAlpha(0);
-  this.playerLight = this.add.image(this.player.x, this.player.y, "light_mask")
-    .setDepth(10001).setBlendMode(Phaser.BlendModes.ADD).setScale(this.isUnderground ? 3.2 : 2.8).setAlpha(0.35);
-  // Luces en NPCs de la aldea
-  this.npcSprites.forEach(n => {
-    const l = this.add.image(n.sprite.x, n.sprite.y, "light_mask").setDepth(10001).setBlendMode(Phaser.BlendModes.ADD).setScale(1.5).setAlpha(0.25);
-  });
-
-  // Joystick dinámico: desactivar DOM fijo
-  const joyDom = document.getElementById("joystick");
-  if (joyDom) joyDom.style.pointerEvents = "none";
-  this.joy = { active:false, dx:0, dy:0, cx:0, cy:0 };
-  this.input.on("pointerdown", (p) => {
-    if (this.shopOpen || this.invOpen) return;
-    if (p.x < window.innerWidth * 0.5) {
-      this.joy.active = true;
-      this.joy.cx = p.x; this.joy.cy = p.y;
-      if (joyDom) {
-        joyDom.style.left = (p.x - 60) + "px";
-        joyDom.style.top = (p.y - 60) + "px";
-        joyDom.style.bottom = "auto";
-      }
-    }
-  });
-  this.input.on("pointermove", (p) => {
-    if (!this.joy.active) return;
-    const dx = p.x - this.joy.cx, dy = p.y - this.joy.cy;
-    const dist = Math.min(Math.hypot(dx, dy), 38);
-    const ang = Math.atan2(dy, dx);
-    const nx = Math.cos(ang) * dist, ny = Math.sin(ang) * dist;
-    const sEl = document.getElementById("stick");
-    if (sEl) { sEl.style.left = (35 + nx) + "px"; sEl.style.top = (35 + ny) + "px"; }
-    this.joy.dx = nx / 38; this.joy.dy = ny / 38;
-  });
-  const resetJoy = () => {
-    this.joy.active = false; this.joy.dx = 0; this.joy.dy = 0;
-    const sEl = document.getElementById("stick");
-    if (sEl) { sEl.style.left = "35px"; sEl.style.top = "35px"; }
-    if (joyDom) {
-      joyDom.style.left = "25px"; joyDom.style.top = "auto";
-      joyDom.style.bottom = "25px";
-    }
-  };
-  this.input.on("pointerup", resetJoy);
-  this.input.on("pointerupoutside", resetJoy);
-};
-
-// --- PATCH UPDATE: Y-SORT, TECHOS, KNOCKBACK/TELEGRAPH, DÍA/NOCHE, MINIMAPA ---
-let _lastMapUpd = 0;
-const _oldUpdateV5 = WorldScene.prototype.update;
-WorldScene.prototype.update = function(time, delta) {
-  const dt = delta / 1000;
-
-  // Hit-stop (micro pausa al golpear)
-  if (this.hitStopUntil && this.time.now < this.hitStopUntil) {
-    if (this.player && this.player.body) this.player.body.setVelocity(0, 0);
-    if (this.mobs) this.mobs.forEach(m => { if (m.sprite && m.sprite.body) m.sprite.body.setVelocity(0, 0); });
-    return;
-  }
-
-  _oldUpdateV5.call(this, time, delta);
-
-  // Y-Sorting
-  if (this.player) {
-    this.player.setDepth(this.player.y + 10);
-    if (this.nameTag) this.nameTag.setDepth(this.player.y + 12);
-  }
-  if (this.npcSprites) this.npcSprites.forEach(n => {
-    n.sprite.setDepth(n.sprite.y + 10);
-    n.tag.setDepth(n.sprite.y + 12);
-  });
-  if (this.mobs) this.mobs.forEach(m => {
-    m.sprite.setDepth(m.sprite.y + 8);
-    m.hpTag.setDepth(m.sprite.y + 10);
-    if (m.barBg) m.barBg.setDepth(m.sprite.y + 9);
-    if (m.barFill) m.barFill.setDepth(m.sprite.y + 10);
-  });
-  if (this.minions) this.minions.forEach(m => {
-    if (m.sprite) m.sprite.setDepth(m.sprite.y + 8);
-    if (m.hpTag) m.hpTag.setDepth(m.sprite.y + 9);
-  });
-
-  // Techos transparentes al pasar detrás
-  if (this.houseRoofs && this.player) {
-    this.houseRoofs.forEach(hr => {
-      const behind = this.player.y < hr.hy + hr.h * 0.85 && this.player.y > hr.hy - 40 && this.player.x > hr.hx - 20 && this.player.x < hr.hx + hr.w + 20;
-      hr.roof.setAlpha(behind ? 0.38 : 1);
-    });
-  }
-
-  // Día / Noche
-  if (this.dayNight !== undefined) {
-    this.dayNight = (this.dayNight + dt / 180) % 1;
-    const hour = this.dayNight * 24;
-    let nightAlpha = 0;
-    if (hour >= 19 || hour < 5) nightAlpha = 0.55;
-    else if (hour >= 17 && hour < 19) nightAlpha = (hour - 17) / 2 * 0.55;
-    else if (hour >= 5 && hour < 7) nightAlpha = (7 - hour) / 2 * 0.55;
-    if (this.isUnderground) nightAlpha = 0.62;
-    this.nightOverlay.setAlpha(nightAlpha);
-    this.nightOverlay.width = window.innerWidth; this.nightOverlay.height = window.innerHeight;
-    if (this.playerLight) {
-      this.playerLight.x = this.player.x; this.playerLight.y = this.player.y;
-      this.playerLight.setAlpha(this.isUnderground ? 0.85 : (0.35 + nightAlpha * 0.8));
-    }
-  }
-
-  // Telegraph de ataque de mobs (aviso rojo antes de golpear)
-  if (this.mobs && !this.isInSafeZone()) {
-    this.mobs.forEach(mob => {
-      if (!mob.sprite || !mob.sprite.active) return;
-      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, mob.sprite.x, mob.sprite.y);
-      if (d < 55 && time - mob.lastAttack > 680 && time - mob.lastAttack < 1000 && !mob._tele) {
-        mob._tele = true;
-        const ring = this.add.circle(mob.sprite.x, mob.sprite.y, 20, 0xff3333, 0.22).setStrokeStyle(2, 0xff5555).setDepth(mob.sprite.y + 7);
-        this.tweens.add({ targets: ring, scale: 1.3, alpha: 0.5, duration: 300, yoyo: true, onComplete: () => { if (ring) ring.destroy(); mob._tele = false; } });
-      }
-      if (time - mob.lastAttack > 1000) mob._tele = false;
-    });
-  }
-
-  // Actualizar minimapa cada 250ms
-  if (time - _lastMapUpd > 250) { _lastMapUpd = time; updateMinimap(this); }
-
-  // Misión simple
-  const qEl = document.getElementById("quest-text");
-  if (qEl) {
-    saveData.questKills = saveData.questKills || 0;
-    if (!saveData.questDone) {
-      if (saveData.questKills < 5) qEl.textContent = "Mata mobs (" + saveData.questKills + "/5)";
-      else if (!saveData.questDone) {
-        saveData.questDone = true; saveData.coins.copper += 50; normalizeCoins();
-        this.updateCoinsHUD(); this.showToast("📜 ¡Misión completada! +50 cobre");
-      }
-    } else if (!this.isUnderground) qEl.textContent = "🕳️ Baja por la alcantarilla";
-    else qEl.textContent = "💀 Explora el subsuelo";
-  }
-};
-
-// --- KNOCKBACK + HIT-STOP + FLASH + CONTAR KILLS + SONIDO ---
-const _oldDmgV5 = WorldScene.prototype.damageMob;
-WorldScene.prototype.damageMob = function(mob, dmg) {
-  this.hitStopUntil = this.time.now + 45;
-  if (mob && mob.sprite && this.player) {
-    const ang = Math.atan2(mob.sprite.y - this.player.y, mob.sprite.x - this.player.x);
-    const ox = mob.sprite.x, oy = mob.sprite.y;
-    this.tweens.add({ targets: mob.sprite, x: ox + Math.cos(ang) * 14, y: oy + Math.sin(ang) * 14, duration: 90, yoyo: true });
-    this.cameras.main.shake(60, 0.004);
-  }
-  if (AudioSys) AudioSys.sfx("hit");
-  _oldDmgV5.call(this, mob, dmg);
-};
-
-const _oldKillV5 = WorldScene.prototype.killMob;
-WorldScene.prototype.killMob = function(mob) {
-  saveData.questKills = (saveData.questKills || 0) + 1;
-  if (AudioSys) AudioSys.sfx("die");
-  _oldKillV5.call(this, mob);
-};
-
-const _oldUseSkillV5 = WorldScene.prototype.useSkill;
-WorldScene.prototype.useSkill = function() {
-  if (AudioSys) AudioSys.sfx("magic");
-  _oldUseSkillV5.call(this);
-};
-
-// Auto-target y facing al atacar
-const _oldAttackV5 = WorldScene.prototype.attack;
-WorldScene.prototype.attack = function() {
-  const cls = CLASSES[saveData.class];
-  let nearest = null, md = cls.range + 30;
-  if (this.mobs) this.mobs.forEach(m => {
-    const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, m.sprite.x, m.sprite.y);
-    if (d < md) { md = d; nearest = m; }
-  });
-  if (nearest && this.player) {
-    this.player.facing = nearest.sprite.x >= this.player.x ? 1 : -1;
-    if (this.player.pixelImg) this.player.pixelImg.scaleX = this.player.facing;
-  }
-  _oldAttackV5.call(this);
-};
-// ===== FIN BLOQUE 2 =====
-  // ===== PARCHE LUZ SUAVE (sin brillo blanco) =====
-const _oldCreateLuz = WorldScene.prototype.create;
-WorldScene.prototype.create = function() {
-  _oldCreateLuz.call(this);
-
-  // Ocultar luces aditivas viejas que lavaban la pantalla
-  if (this.playerLight) this.playerLight.setVisible(false);
-  if (this.nightOverlay) this.nightOverlay.setVisible(false);
-  if (this.children && this.children.list) {
-    this.children.list.forEach(o => {
-      if (o && o.texture && o.texture.key === "light_mask" && o !== this.playerLight) {
-        o.setVisible(false);
-      }
-    });
-  }
-
-  // Capa de oscuridad en coordenadas del mundo (respeta zoom y cámara)
-  const w = MAP_W * TILE, h = MAP_H * TILE;
-  this.lightRT = this.add.renderTexture(0, 0, w, h).setOrigin(0, 0).setDepth(10000);
-  this._lightImg = this.make.image({ key: "light_mask", add: false }).setOrigin(0.5);
-};
-
-const _oldUpdateLuz = WorldScene.prototype.update;
-WorldScene.prototype.update = function(time, delta) {
-  _oldUpdateLuz.call(this, time, delta);
-  if (!this.lightRT || !this.player) return;
-
-  let darkA = 0;
-  if (this.isUnderground) {
-    darkA = 0.55;
-  } else {
-    const hour = (this.dayNight !== undefined ? this.dayNight : 0.25) * 24;
-    if (hour >= 19 || hour < 5) darkA = 0.50;
-    else if (hour >= 17 && hour < 19) darkA = ((hour - 17) / 2) * 0.50;
-    else if (hour >= 5 && hour < 7) darkA = ((7 - hour) / 2) * 0.50;
-    else darkA = 0;
-  }
-
-  this.lightRT.clear();
-  if (darkA > 0.01) {
-    this.lightRT.fill(0x040814, darkA);
-
-    // Hueco de luz suave alrededor del jugador
-    this._lightImg.setScale(this.isUnderground ? 2.2 : 1.8);
-    this.lightRT.erase(this._lightImg, this.player.x, this.player.y);
-
-    // Luces pequeñas en NPCs de la aldea
-    if (!this.isUnderground && this.npcSprites) {
-      this._lightImg.setScale(1.2);
-      this.npcSprites.forEach(n => {
-        this.lightRT.erase(this._lightImg, n.sprite.x, n.sprite.y);
-      });
-    }
-
-    // Luces de antorchas en el subsuelo
-    if (this.isUnderground) {
-      this._lightImg.setScale(1.5);
-      [[18,8],[36,12],[42,28],[14,30]].forEach(([tx, ty]) => {
-        this.lightRT.erase(this._lightImg, tx * TILE, ty * TILE);
-      });
-    }
-  }
-};
-// ===== FIN PARCHE LUZ SUAVE =====
-  // ===== BLOQUE 3: SPRITES REALES DE KENNEY =====
-WorldScene.prototype.preload = function() {
-  this.load.spritesheet("kenney_sheet", "assets/roguelikeSheet_transparent.png", {
-    frameWidth: 16, frameHeight: 16, spacing: 1, margin: 0
-  });
-  this.load.spritesheet("kenney_chars", "assets/roguelikeChar_transparent.png", {
-    frameWidth: 16, frameHeight: 16, spacing: 1, margin: 0
-  });
-};
-
-function drawKenneyFrame(scene, sheetKey, cols, frame, canvasKey, dx, dy, dw, dh) {
-  const tex = scene.textures.get(canvasKey);
-  if (!tex || !tex.context) return;
-  const img = scene.textures.get(sheetKey).getSourceImage();
-  const col = frame % cols, row = Math.floor(frame / cols);
-  const sx = col * 17, sy = row * 17;
-  const c = tex.context;
-  c.clearRect(0, 0, tex.width, tex.height);
-  c.imageSmoothingEnabled = false;
-  if (dx === undefined) c.drawImage(img, sx, sy, 16, 16, 0, 0, tex.width, tex.height);
-  else c.drawImage(img, sx, sy, 16, 16, dx, dy, dw, dh);
-  tex.refresh();
-}
-
-function charFrameFromRight(scene, colFromRight, row) {
-  const img = scene.textures.get("kenney_chars").getSourceImage();
-  const cols = Math.max(1, Math.round((img.width + 1) / 17));
-  const col = Math.max(0, cols - 1 - colFromRight);
-  return row * cols + col;
-}
-
-// Reemplazar texturas de tiles y árboles por las de Kenney
-WorldScene.prototype.applyKenneyTiles = function() {
-  if (!this.textures.exists("kenney_sheet")) return;
-  const S = "kenney_sheet", C = 57;
-  // Pasto (fila 14, col 0 = 798), Camino piedra (801), Agua (804), Muralla (641)
-  if (this.textures.exists("tile_grass")) drawKenneyFrame(this, S, C, 798, "tile_grass");
-  if (this.textures.exists("tile_path")) drawKenneyFrame(this, S, C, 801, "tile_path");
-  if (this.textures.exists("tile_water")) drawKenneyFrame(this, S, C, 804, "tile_water");
-  if (this.textures.exists("tile_wall")) drawKenneyFrame(this, S, C, 641, "tile_wall");
-  // Subsuelo: piedra oscura
-  if (this.textures.exists("tile_ug_floor")) drawKenneyFrame(this, S, C, 801, "tile_ug_floor");
-  if (this.textures.exists("tile_ug_wall")) drawKenneyFrame(this, S, C, 641, "tile_ug_wall");
-  // Árbol (fila 7, col 18 = 417) en canvas 48x64
-  if (this.textures.exists("tree_pixel")) drawKenneyFrame(this, S, C, 417, "tree_pixel", 8, 24, 32, 32);
-};
-
-// Personajes con sprites reales de Kenney (roguelikeChar)
-createCharacterSprite = function(scene, x, y, classKey, isNPC, npcData) {
-  const c = scene.add.container(x, y);
-  let frame;
-  let tint = null;
-  if (isNPC && npcData) {
-    if (npcData.type === "blacksmith") { frame = charFrameFromRight(scene, 5, 0); tint = 0xffbb77; }
-    else if (npcData.type === "merchant") { frame = charFrameFromRight(scene, 4, 0); tint = 0xffe066; }
-    else if (npcData.type === "healer") { frame = charFrameFromRight(scene, 3, 2); tint = 0xfff5cc; }
-    else { frame = charFrameFromRight(scene, 3, 1); tint = 0xcc88ff; }
-  } else {
-    const map = {
-      guardian:    [5, 0, 0x9fd8ff],
-      stalker:     [4, 1, 0xd2a6ff],
-      rogue:       [4, 0, 0xffc078],
-      mage:        [3, 0, 0xc7a8ff],
-      arcanist:    [3, 1, 0x85c1ff],
-      healer:      [3, 2, 0xfff0b3],
-      summoner:    [5, 1, 0xa8e6a1],
-      necromancer: [2, 1, 0xa0a8b8]
-    };
-    const cfg = map[classKey] || [5, 0, 0xffffff];
-    frame = charFrameFromRight(scene, cfg[0], cfg[1]);
-    tint = cfg[2];
-  }
-  const img = scene.add.sprite(0, -4, "kenney_chars", frame).setOrigin(0.5, 0.72).setScale(1.7);
-  if (tint !== null) img.setTint(tint);
-  c.add(img);
-  c.pixelImg = img;
-  c.baseScale = 1.7;
-  c.legLeft = { y: 12 }; c.legRight = { y: 12 };
-  c.weapon = null; c.facing = 1; c.walkTime = 0; c.isNPC = !!isNPC;
-  return c;
-};
-
-// Mobs con sprites reales de Kenney (kenney_sheet)
-createMobSprite = function(scene, x, y, type) {
-  const c = scene.add.container(x, y);
-  const frameMap = {
-    rat_small:   [560, 1.4, 0xffffff],
-    rat_giant:   [560, 2.0, 0x8b5a2b],
-    slime_small: [559, 1.5, 0x9cff9c],
-    dark_slime:  [559, 1.8, 0x9b59b6],
-    bat_small:   [561, 1.5, 0xd2b4de],
-    spider:      [562, 1.5, 0xcfd8dc],
-    skeleton:    [563, 1.6, 0xffffff]
-  };
-  const cfg = frameMap[type] || [560, 1.4, 0xffffff];
-  const img = scene.add.sprite(0, -4, "kenney_sheet", cfg[0]).setOrigin(0.5, 0.68).setScale(cfg[1]);
-  if (cfg[2] !== 0xffffff) img.setTint(cfg[2]);
-  c.add(img);
-  c.pixelImg = img;
-  c.baseScale = cfg[1];
-  c.mobData = MOBS[type];
-  return c;
-};
-
-// Animación de caminar compatible con escala 1.7
-animateCharacter = function(char, dt, vx, vy) {
-  if (char.isNPC || char.isMob) return;
-  const img = char.pixelImg;
-  if (!img) return;
-  const sc = char.baseScale || 1.7;
-  if (Math.abs(vx) > 10 || Math.abs(vy) > 10) {
-    char.walkTime += dt * 12;
-    img.y = -4 + Math.abs(Math.sin(char.walkTime)) * -4;
-    if (vx > 10 && char.facing !== 1) { char.facing = 1; img.scaleX = sc; }
-    else if (vx < -10 && char.facing !== -1) { char.facing = -1; img.scaleX = -sc; }
-  } else {
-    img.y = -4 + Math.sin(char.walkTime * 2) * 1;
-  }
-};
-
-// Asegurar que al crear el mapa se apliquen los tiles de Kenney
-const _oldCreateKenney = WorldScene.prototype.create;
-WorldScene.prototype.create = function() {
-  _oldCreateKenney.call(this);
-  this.applyKenneyTiles();
-};
-// ===== FIN BLOQUE 3 =====
-  // ===== PARCHE v4: CORRECCIÓN DE SPRITES Y TILES =====
-// 1) Restaurar personajes, NPCs y mobs pixel art
-createCharacterSprite = function(scene, x, y, classKey, isNPC = false, npcData = null) {
-  const c = scene.add.container(x, y);
-  let texKey = "char_" + classKey;
-  if (isNPC && npcData) texKey = "npc_" + npcData.type;
-  const img = scene.add.image(0, -6, texKey).setOrigin(0.5, 0.65);
-  c.add(img);
-  c.pixelImg = img;
-  c.baseScale = 1;
-  c.legLeft = { y: 12 }; c.legRight = { y: 12 };
-  c.weapon = null; c.facing = 1; c.walkTime = 0; c.isNPC = !!isNPC;
-  return c;
-};
-
-createMobSprite = function(scene, x, y, type) {
-  const c = scene.add.container(x, y);
-  const img = scene.add.image(0, -4, "mob_" + type).setOrigin(0.5, 0.6);
-  if (type === "rat_giant") img.setScale(1.3);
-  if (type === "dark_slime") img.setScale(1.25);
-  if (type === "spider") img.setScale(1.2);
-  c.add(img);
-  c.pixelImg = img;
-  c.baseScale = img.scaleX;
-  c.mobData = MOBS[type];
-  return c;
-};
-
-animateCharacter = function(char, dt, vx, vy) {
-  if (char.isNPC || char.isMob) return;
-  const img = char.pixelImg;
-  if (!img) return;
-  const sc = char.baseScale || 1;
-  if (Math.abs(vx) > 10 || Math.abs(vy) > 10) {
-    char.walkTime += dt * 12;
-    img.y = -6 + Math.abs(Math.sin(char.walkTime)) * -4;
-    if (vx > 10 && char.facing !== 1) { char.facing = 1; img.scaleX = sc; }
-    else if (vx < -10 && char.facing !== -1) { char.facing = -1; img.scaleX = -sc; }
-  } else {
-    img.y = -6 + Math.sin(char.walkTime * 2) * 1;
-  }
-};
-
-// 2) Restaurar texturas buenas de terreno
-function restoreGoodTiles(scene) {
-  const redraw = (key, fn) => {
-    const tex = scene.textures.get(key);
-    if (!tex || !tex.context) return;
-    const c = tex.context;
-    c.clearRect(0, 0, tex.width, tex.height);
-    fn(c, tex.width, tex.height);
-    tex.refresh();
-  };
-  const px = (c,x,y,w,h,col) => { c.fillStyle = col; c.fillRect(x,y,w,h); };
-
-  redraw("tile_path", (c) => {
-    px(c,0,0,32,32,"#8f8b84");
-    px(c,2,2,10,10,"#a19d95"); px(c,16,4,12,10,"#7a766f");
-    px(c,4,18,12,10,"#7a766f"); px(c,18,18,10,10,"#a19d95");
-    px(c,0,15,32,1,"#6f6b64"); px(c,15,0,1,32,"#6f6b64");
-  });
-  redraw("tile_water", (c) => {
-    px(c,0,0,32,32,"#1e5f8c");
-    px(c,2,4,10,2,"#5dade2"); px(c,16,10,10,2,"#85c1e9");
-    px(c,6,18,12,2,"#5dade2"); px(c,20,24,8,2,"#85c1e9");
-  });
-  redraw("tile_wall", (c) => {
-    px(c,0,0,32,32,"#7f8c8d");
-    px(c,0,0,32,4,"#95a5a6"); px(c,0,28,32,4,"#566573");
-    for (let y=4; y<28; y+=8) {
-      px(c,0,y,32,1,"#566573");
-      for (let x=0; x<32; x+=16) px(c,x + ((y/8)%2)*8, y, 1, 8, "#566573");
-    }
-  });
-  redraw("tile_ug_floor", (c) => {
-    px(c,0,0,32,32,"#2a2035");
-    px(c,3,5,2,2,"#382b47"); px(c,18,9,2,2,"#1f1728"); px(c,24,22,2,2,"#382b47");
-  });
-  redraw("tile_ug_wall", (c) => {
-    px(c,0,0,32,32,"#1a1020");
-    px(c,0,0,32,3,"#2a2035"); px(c,0,16,32,2,"#241a2e");
-    px(c,14,0,2,16,"#241a2e"); px(c,28,16,2,16,"#241a2e");
-  });
-  redraw("tree_pixel", (c) => {
-    px(c,20,36,8,24,"#5d4037"); px(c,18,52,12,4,"#4a2a18");
-    px(c,10,18,28,20,"#1b5e20"); px(c,6,24,36,12,"#1b5e20");
-    px(c,14,10,20,12,"#2e7d32"); px(c,16,14,8,6,"#4caf50"); px(c,24,20,6,4,"#66bb6a");
-  });
-}
-
-const _oldCreateFix = WorldScene.prototype.create;
-WorldScene.prototype.create = function() {
-  _oldCreateFix.call(this);
-  restoreGoodTiles(this);
-};
-// ===== FIN PARCHE v4 =====
-  
-// ===== AETHERIA REALMS - PARCHE V7 DOMADOR =====
-
-CLASSES.summoner.name = "Domador";
-CLASSES.summoner.icon = "🐾";
-CLASSES.summoner.skill = "Domar Bestia";
-CLASSES.summoner.skillCd = 2;
-
-saveData.tamedPets = saveData.tamedPets || [];
-
-WorldScene.prototype.spawnPet = function(data) {
-  if (!this.pets) this.pets = [];
-
-  if (this.pets.length >= 3) return;
-
-  const petData = {
-    name: data.name,
-    type: data.type,
-    color: data.color,
-    hp: data.hp,
-    maxHp: data.maxHp,
-    atk: data.atk,
-    nextAttack: 0
-  };
-
-  const sprite = this.add.circle(
-    this.player.x - 25,
-    this.player.y - 25,
-    11,
-    petData.color
-  ).setDepth(12);
-
-  const label = this.add.text(
-    sprite.x,
-    sprite.y - 20,
-    "🐾",
-    { fontSize: "12px" }
-  ).setOrigin(0.5).setDepth(13);
-
-  this.pets.push({
-    ...petData,
-    sprite,
-    label
-  });
-};
-
-// Restaurar mascotas al entrar al mundo
-const _v7Create = WorldScene.prototype.create;
-
-WorldScene.prototype.create = function() {
-  _v7Create.call(this);
-
-  this.pets = [];
-
-  if (saveData.class === "summoner") {
-    saveData.tamedPets.slice(0, 3).forEach(pet => {
-      this.spawnPet(pet);
-    });
-  }
-};
-
-// Sistema de captura
-const _v7Skill = WorldScene.prototype.useSkill;
-
-WorldScene.prototype.useSkill = function() {
-  if (saveData.class !== "summoner") {
-    return _v7Skill.call(this);
-  }
-
-  if (this.skillCooldown > 0) return;
-
-  if (this.isInSafeZone()) {
-    this.showToast("🛡️ No puedes domar en zona segura");
-    return;
-  }
-
-  if (this.pets.length >= 3) {
-    this.showToast("🐾 Ya tienes 3 bestias");
-    return;
-  }
-
-  let target = null;
-  let distance = 90;
-
-  this.mobs.forEach(mob => {
-    if (!mob.sprite.active) return;
-
-    const d = Phaser.Math.Distance.Between(
-      this.player.x,
-      this.player.y,
-      mob.sprite.x,
-      mob.sprite.y
-    );
-
-    if (
-      d < distance &&
-      mob.hp > 0 &&
-      mob.hp <= mob.maxHp * 0.30
-    ) {
-      target = mob;
-      distance = d;
-    }
-  });
-
-  if (!target) {
-    this.showToast("💫 Debilita un enemigo y acércate");
-    return;
-  }
-
-  this.skillCooldown = 2;
-
-  const pet = {
-    name: target.data.name,
-    type: target.type,
-    color: target.data.color,
-    maxHp: Math.max(15, Math.round(target.maxHp * 0.6)),
-    hp: Math.max(15, Math.round(target.maxHp * 0.6)),
-    atk: Math.max(3, Math.round(target.data.atk * 1.5))
-  };
-
-  target.sprite.destroy();
-  target.hpTag.destroy();
-
-  if (target.shadow) target.shadow.destroy();
-  if (target.barBg) target.barBg.destroy();
-  if (target.barFill) target.barFill.destroy();
-
-  this.mobs = this.mobs.filter(m => m !== target);
-
-  saveData.tamedPets.push(pet);
-  this.spawnPet(pet);
-
-  this.showToast("🐾 ¡" + pet.name + " ahora es tu compañero!");
-  this.saveGame();
-};
-
-// Seguimiento y combate de las tres bestias
-const _v7Update = WorldScene.prototype.update;
-
-WorldScene.prototype.update = function(time, delta) {
-  _v7Update.call(this, time, delta);
-
-  if (saveData.class !== "summoner" || !this.pets) return;
-
-  this.pets.forEach((pet, index) => {
-    if (!pet.sprite.active) return;
-
-    const angle = index * 2.1;
-    const tx = this.player.x + Math.cos(angle) * 35;
-    const ty = this.player.y + Math.sin(angle) * 35;
-
-    const dx = tx - pet.sprite.x;
-    const dy = ty - pet.sprite.y;
-    const dist = Math.hypot(dx, dy);
-
-    if (dist > 8) {
-      const speed = 100 * delta / 1000;
-      pet.sprite.x += dx / dist * Math.min(speed, dist);
-      pet.sprite.y += dy / dist * Math.min(speed, dist);
-    }
-
-    pet.label.setPosition(
-      pet.sprite.x,
-      pet.sprite.y - 20
-    );
-
-    let enemy = null;
-    let closest = 120;
-
-    this.mobs.forEach(mob => {
-      if (!mob.sprite.active) return;
-
-      const d = Phaser.Math.Distance.Between(
-        pet.sprite.x,
-        pet.sprite.y,
-        mob.sprite.x,
-        mob.sprite.y
-      );
-
-      if (d < closest) {
-        closest = d;
-        enemy = mob;
-      }
-    });
-
-    if (enemy && time >= pet.nextAttack) {
-      pet.nextAttack = time + 1000;
-      this.damageMob(enemy, pet.atk);
-    }
-  });
-};
-
-// Guardar las bestias
-const _v7Save = WorldScene.prototype.saveGame;
-
-WorldScene.prototype.saveGame = function() {
-  if (saveData.class === "summoner" && this.pets) {
-    saveData.tamedPets = this.pets.slice(0, 3).map(p => ({
-      name: p.name,
-      type: p.type,
-      color: p.color,
-      hp: p.hp,
-      maxHp: p.maxHp,
-      atk: p.atk
-    }));
-  }
-
-  _v7Save.call(this);
-};
-
-console.log("Aetheria Realms V7 Domador cargado");
-
-// ===== FIN PARCHE V7 ====
-  // ======================================================
-// AETHERIA REALMS v8
-// BLOQUE 1: BASE Y PROTECCIÓN DE PARTIDAS
-// ======================================================
-
-(function () {
-  "use strict";
-
-  // Evitar que el parche se ejecute dos veces.
-  if (window.__AETHERIA_V8_BASE__) return;
-  window.__AETHERIA_V8_BASE__ = true;
-
-  const VERSION_V8 = 8;
-  const SAVE_KEY_V8 = "aetheria_save";
-
-  // ------------------------------------------------------
-  // 1. IDENTIDAD OFICIAL DE LAS CLASES
-  // ------------------------------------------------------
-
-  if (typeof CLASSES !== "undefined" && CLASSES.summoner) {
-    CLASSES.summoner.name = "Domador";
-    CLASSES.summoner.icon = "🐾";
-  }
-
-  // ------------------------------------------------------
-  // 2. CONFIGURACIÓN GENERAL DEL JUEGO
-  // ------------------------------------------------------
-
-  window.AETHERIA_V8 = {
-    version: VERSION_V8,
-    saveKey: SAVE_KEY_V8,
-
-    maxPets: 3,
-
-    combat: {
-      criticalChance: 0.08,
-      criticalMultiplier: 1.6,
-      dodgeChance: 0.05,
-      blockChance: 0.05
-    },
-
-    monsters: {
-      detectionRange: 170,
-      abandonRange: 260,
-      meleeRange: 34,
-      attackCooldown: 1100
-    },
-
-    progression: {
-      maxLevel: 100,
-      bonusHpPerLevel: 20
-    },
-
-    initialized: true
-  };
-
-  // ------------------------------------------------------
-  // 3. REPARAR DATOS SIN BORRAR PROGRESO
-  // ------------------------------------------------------
-
-  function repairV8Save(data) {
-    if (!data || typeof data !== "object") {
-      data = {};
-    }
-
-    // No cambiar la clase elegida si es válida.
-    if (!CLASSES[data.class]) {
-      data.class = "guardian";
-    }
-
-    if (typeof data.name !== "string") {
-      data.name = "";
-    }
-
-    if (!Number.isFinite(data.level) || data.level < 1) {
-      data.level = 1;
-    }
-
-    if (!Number.isFinite(data.xp) || data.xp < 0) {
-      data.xp = 0;
-    }
-
-    if (!Number.isFinite(data.hp)) {
-      data.hp = CLASSES[data.class].hp;
-    }
-
-    if (!Number.isFinite(data.maxHp)) {
-      data.maxHp = CLASSES[data.class].hp;
-    }
-
-    if (!Number.isFinite(data.baseMaxHp)) {
-      data.baseMaxHp = CLASSES[data.class].hp;
-    }
-
-    if (!Number.isFinite(data.atkBonus)) {
-      data.atkBonus = 0;
-    }
-
-    if (!Number.isFinite(data.hpBonus)) {
-      data.hpBonus = 0;
-    }
-
-    if (!Number.isFinite(data.x)) data.x = 25;
-    if (!Number.isFinite(data.y)) data.y = 20;
-
-    if (typeof data.zone !== "string") {
-      data.zone = "village";
-    }
-
-    if (!Number.isFinite(data.branch)) {
-      data.branch = 0;
-    }
-
-    // Monedas: conservar las cantidades existentes.
-    if (!data.coins || typeof data.coins !== "object") {
-      data.coins = {};
-    }
-
-    ["copper", "silver", "gold", "crystal", "essence"]
-      .forEach(key => {
-        if (!Number.isFinite(data.coins[key])) {
-          data.coins[key] = 0;
-        }
-      });
-
-    // Inventario: conservar todos los objetos existentes.
-    if (!Array.isArray(data.inventory)) {
-      data.inventory = new Array(64).fill(null);
-    } else if (data.inventory.length < 64) {
-      while (data.inventory.length < 64) {
-        data.inventory.push(null);
-      }
-    }
-
-    // Equipamiento.
-    if (!data.equipped || typeof data.equipped !== "object") {
-      data.equipped = {};
-    }
-
-    ["weapon", "offhand", "armor"].forEach(key => {
-      if (!(key in data.equipped)) {
-        data.equipped[key] = null;
-      }
-    });
-
-    // Habilidades y niveles.
-    if (!data.skills || typeof data.skills !== "object") {
-      data.skills = {};
-    }
-
-    const skillDefaults = {
-      atk: 0,
-      atkLv: 1,
-      def: 0,
-      defLv: 1,
-      main: 0,
-      mainLv: 1
-    };
-
-    Object.keys(skillDefaults).forEach(key => {
-      if (!Number.isFinite(data.skills[key])) {
-        data.skills[key] = skillDefaults[key];
-      }
-    });
-
-    // Datos del Domador.
-    if (!Array.isArray(data.tamedPets)) {
-      data.tamedPets = [];
-    }
-
-    // Datos del Nigromante.
-    if (!data.souls || typeof data.souls !== "object") {
-      data.souls = {};
-    }
-
-    if (typeof data.permanentSoul !== "string") {
-      data.permanentSoul = "skeleton";
-    }
-
-    if (typeof data.petFainted !== "boolean") {
-      data.petFainted = false;
-    }
-
-    // Nuevos datos de progresión.
-    if (!data.v8Progress || typeof data.v8Progress !== "object") {
-      data.v8Progress = {};
-    }
-
-    if (!Number.isFinite(data.v8Progress.totalKills)) {
-      data.v8Progress.totalKills = 0;
-    }
-
-    if (!Number.isFinite(data.v8Progress.totalDeaths)) {
-      data.v8Progress.totalDeaths = 0;
-    }
-
-    if (!Number.isFinite(data.v8Progress.monstersDefeated)) {
-      data.v8Progress.monstersDefeated = 0;
-    }
-
-    data.aetheriaVersion = VERSION_V8;
-
-    return data;
-  }
-
-  // ------------------------------------------------------
-  // 4. REVISAR LA PARTIDA GUARDADA
-  // ------------------------------------------------------
-
-  function repairStoredSave() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY_V8);
-
-      if (!raw) return;
-
-      const previousData = JSON.parse(raw);
-      const repairedData = repairV8Save(previousData);
-
-      localStorage.setItem(
-        SAVE_KEY_V8,
-        JSON.stringify(repairedData)
-      );
-
-    } catch (error) {
-      console.warn(
-        "[Aetheria v8] No se pudo reparar la copia guardada:",
-        error
-      );
-    }
-  }
-
-  // ------------------------------------------------------
-  // 5. PROTEGER LA CARGA DE PARTIDAS
-  // ------------------------------------------------------
-
-  if (typeof startGame === "function") {
-    const originalStartGameV8 = startGame;
-
-    window.startGame = function () {
-      originalStartGameV8();
-
-      try {
-        if (typeof saveData !== "undefined") {
-          saveData = repairV8Save(saveData);
-
-          localStorage.setItem(
-            SAVE_KEY_V8,
-            JSON.stringify(saveData)
-          );
-        }
-      } catch (error) {
-        console.warn(
-          "[Aetheria v8] Error al proteger la partida:",
-          error
-        );
-      }
-    };
-  }
-
-  // Reparar la copia existente sin iniciar una partida nueva.
-  repairStoredSave();
-
-  console.log(
-    "AETHERIA REALMS v8: base y protección activadas."
-  );
-
-})();
-  // ======================================================
-// AETHERIA REALMS v8
-// BLOQUE 2: BALANCE DE LAS OCHO CLASES
-// ======================================================
-
-(function () {
-  "use strict";
-
-  if (window.__AETHERIA_V8_CLASSES__) return;
-  window.__AETHERIA_V8_CLASSES__ = true;
-
-  // Ajustes equilibrados para cada estilo de combate.
-  const balance = {
-    guardian: {
-      hp: 165,
-      atk: 13,
-      range: 80,
-      skillDmg: 34,
-      skillRange: 100,
-      skillCd: 4,
-      role: "Tanque y protector"
-    },
-
-    stalker: {
-      hp: 100,
-      atk: 19,
-      range: 90,
-      skillDmg: 40,
-      skillRange: 105,
-      skillCd: 4,
-      role: "Combate físico y precisión"
-    },
-
-    rogue: {
-      hp: 90,
-      atk: 16,
-      range: 145,
-      skillDmg: 34,
-      skillRange: 165,
-      skillCd: 4,
-      role: "Ataque a distancia y movilidad"
-    },
-
-    mage: {
-      hp: 82,
-      atk: 13,
-      range: 140,
-      skillDmg: 42,
-      skillRange: 160,
-      skillCd: 4,
-      role: "Daño mágico elemental"
-    },
-
-    arcanist: {
-      hp: 88,
-      atk: 12,
-      range: 135,
-      skillDmg: 39,
-      skillRange: 155,
-      skillCd: 4,
-      role: "Control y magia arcana"
-    },
-
-    healer: {
-      hp: 115,
-      atk: 10,
-      range: 85,
-      skillDmg: 0,
-      skillRange: 0,
-      skillCd: 5,
-      role: "Curación y apoyo"
-    },
-
-    summoner: {
-      hp: 100,
-      atk: 13,
-      range: 135,
-      skillDmg: 32,
-      skillRange: 160,
-      skillCd: 4,
-      role: "Domador de bestias"
-    },
-
-    necromancer: {
-      hp: 95,
-      atk: 15,
-      range: 140,
-      skillDmg: 35,
-      skillRange: 165,
-      skillCd: 4,
-      role: "Invocación y magia oscura"
-    }
-  };
-
-  // Aplicar estadísticas sin modificar las partidas.
-  Object.keys(balance).forEach(function (classId) {
-    const current = CLASSES[classId];
-    const changes = balance[classId];
-
-    if (!current) return;
-
-    current.hp = changes.hp;
-    current.atk = changes.atk;
-    current.range = changes.range;
-    current.skillDmg = changes.skillDmg;
-    current.skillRange = changes.skillRange;
-    current.skillCd = changes.skillCd;
-    current.role = changes.role;
-  });
-
-  // Nombre e identidad oficial del Domador.
-  CLASSES.summoner.name = "Domador";
-  CLASSES.summoner.icon = "🐾";
-
-  // Mantener las ocho clases disponibles.
-  window.AETHERIA_V8.classBalance = true;
-
-  console.log(
-    "AETHERIA v8: estadísticas de las ocho clases actualizadas."
-  );
-})();
-  // ======================================================
-// AETHERIA REALMS v8
-// BLOQUE 3: COMBATE Y GOLPES CRÍTICOS
-// ======================================================
-
-(function () {
-  "use strict";
-
-  if (window.__AETHERIA_V8_COMBAT__) return;
-  window.__AETHERIA_V8_COMBAT__ = true;
-
-  const V8 = window.AETHERIA_V8;
-
-  // ------------------------------------------------------
-  // 1. CONFIGURACIÓN DE GOLPES CRÍTICOS
-  // ------------------------------------------------------
-
-  const CRITICAL = {
-    chance: 0.08,
-    multiplier: 1.6
-  };
-
-  // ------------------------------------------------------
-  // 2. BONIFICACIONES SEGÚN LA CLASE
-  // ------------------------------------------------------
-
-  const CLASS_EFFECTS = {
-    guardian: {
-      criticalChance: 0.04,
-      criticalMultiplier: 1.4
-    },
-
-    stalker: {
-      criticalChance: 0.14,
-      criticalMultiplier: 1.8
-    },
-
-    rogue: {
-      criticalChance: 0.12,
-      criticalMultiplier: 1.7
-    },
-
-    mage: {
-      criticalChance: 0.08,
-      criticalMultiplier: 1.7
-    },
-
-    arcanist: {
-      criticalChance: 0.09,
-      criticalMultiplier: 1.65
-    },
-
-    healer: {
-      criticalChance: 0.05,
-      criticalMultiplier: 1.4
-    },
-
-    summoner: {
-      criticalChance: 0.08,
-      criticalMultiplier: 1.6
-    },
-
-    necromancer: {
-      criticalChance: 0.10,
-      criticalMultiplier: 1.7
-    }
-  };
-
-  // ------------------------------------------------------
-  // 3. SISTEMA DE CRÍTICOS
-  // ------------------------------------------------------
-
-  function calculateCriticalDamage(damage, classId) {
-    const effect = CLASS_EFFECTS[classId] ||
-      CLASS_EFFECTS.guardian;
-
-    const chance = Math.min(
-      0.35,
-      CRITICAL.chance + effect.criticalChance
-    );
-
-    const critical = Math.random() < chance;
-
-    if (!critical) {
-      return {
-        damage: damage,
-        critical: false
-      };
-    }
-
-    return {
-      damage: Math.round(
-        damage * effect.criticalMultiplier
-      ),
-      critical: true
-    };
-  }
-
-  // ------------------------------------------------------
-  // 4. INTEGRACIÓN CON EL COMBATE REAL
-  // ------------------------------------------------------
-
-  const originalDamageV8 = WorldScene.prototype.damageMob;
-
-  WorldScene.prototype.damageMob = function (mob, damage) {
-    if (!mob || !mob.sprite || !mob.sprite.active) return;
-
-    if (mob.hp <= 0) return;
-
-    const classId = saveData.class || "guardian";
-
-    const result = calculateCriticalDamage(
-      Math.max(1, Number(damage) || 1),
-      classId
-    );
-
-    if (result.critical) {
-      this.showToast(
-        "💥 ¡GOLPE CRÍTICO! -" + result.damage
-      );
-    }
-
-    originalDamageV8.call(
-      this,
-      mob,
-      result.damage
-    );
-  };
-
-  // ------------------------------------------------------
-  // 5. INFORMACIÓN DEL SISTEMA DE COMBATE
-  // ------------------------------------------------------
-
-  V8.criticalSystem = {
-    enabled: true,
-    chance: CRITICAL.chance,
-    multiplier: CRITICAL.multiplier,
-    classes: CLASS_EFFECTS
-  };
-
-  // ------------------------------------------------------
-  // 6. REGISTRO DE ACTIVACIÓN
-  // ------------------------------------------------------
-
-  console.log(
-    "AETHERIA v8: sistema de golpes críticos activado."
-  );
-
-})();
-  // ======================================================
-// AETHERIA REALMS v8
-// BLOQUE 4: INTELIGENCIA ARTIFICIAL DE MONSTRUOS
-// ======================================================
-
-(function () {
-  "use strict";
-
-  if (window.__AETHERIA_V8_MONSTER_AI__) return;
-  window.__AETHERIA_V8_MONSTER_AI__ = true;
-
-  const CONFIG = {
-    detection: 185,
-    abandon: 260,
-    stopDistance: 30,
-    speedMultiplier: 1.12
-  };
-
-  // Diferentes personalidades para los monstruos.
-  const PERSONALITIES = {
-    rat_small: {
-      speed: 1.15,
-      detection: 150
-    },
-
-    slime_small: {
-      speed: 0.75,
-      detection: 130
-    },
-
-    bat_small: {
-      speed: 1.35,
-      detection: 190
-    },
-
-    rat_giant: {
-      speed: 1.10,
-      detection: 180
-    },
-
-    spider: {
-      speed: 1.30,
-      detection: 195
-    },
-
-    skeleton: {
-      speed: 0.95,
-      detection: 175
-    },
-
-    dark_slime: {
-      speed: 0.85,
-      detection: 200
-    }
-  };
-
-  // Guardar la actualización anterior.
-  const previousUpdateV8 = WorldScene.prototype.update;
-
-  WorldScene.prototype.update = function (time, delta) {
-
-    // Mantener todos los sistemas anteriores.
-    previousUpdateV8.call(this, time, delta);
-
-    if (!this.player || !this.mobs) return;
-
-    const safe = this.isInSafeZone();
-
-    this.mobs.forEach(mob => {
-
-      if (!mob || !mob.sprite || !mob.sprite.active) return;
-
-      const sprite = mob.sprite;
-
-      if (!sprite.body) return;
-
-      const distance = Phaser.Math.Distance.Between(
-        this.player.x,
-        this.player.y,
-        sprite.x,
-        sprite.y
-      );
-
-      const personality =
-        PERSONALITIES[mob.type] ||
-        { speed: 1, detection: CONFIG.detection };
-
-      // ------------------------------------------------
-      // 1. ZONAS SEGURAS
-      // ------------------------------------------------
-
-      if (safe) {
-        mob._v8Aggro = false;
-        sprite.body.setVelocity(0, 0);
-        return;
-      }
-
-      // ------------------------------------------------
-      // 2. DETECCIÓN DEL JUGADOR
-      // ------------------------------------------------
-
-      if (distance <= personality.detection) {
-        mob._v8Aggro = true;
-      }
-
-      // ------------------------------------------------
-      // 3. ABANDONAR PERSECUCIÓN
-      // ------------------------------------------------
-
-      if (distance >= CONFIG.abandon) {
-        mob._v8Aggro = false;
-      }
-
-      if (!mob._v8Aggro) {
-        sprite.body.setVelocity(0, 0);
-        return;
-      }
-
-      // ------------------------------------------------
-      // 4. PERSECUCIÓN INTELIGENTE
-      // ------------------------------------------------
-
-      if (distance > CONFIG.stopDistance) {
-
-        const angle = Math.atan2(
-          this.player.y - sprite.y,
-          this.player.x - sprite.x
-        );
-
-        const speed =
-          mob.data.speed *
-          personality.speed *
-          CONFIG.speedMultiplier;
-
-        const velocityX = Math.cos(angle) * speed;
-        const velocityY = Math.sin(angle) * speed;
-
-        sprite.body.setVelocity(
-          velocityX,
-          velocityY
-        );
-
-      } else {
-
-        sprite.body.setVelocity(0, 0);
-
-      }
-
-    });
-  };
-
-  // ----------------------------------------------------
-  // 5. REGISTRO DEL SISTEMA
-  // ----------------------------------------------------
-
-  window.AETHERIA_V8.monsterAI = {
-    enabled: true,
-    detectionRange: CONFIG.detection,
-    abandonRange: CONFIG.abandon,
-    personalities: PERSONALITIES
-  };
-
-  console.log(
-    "AETHERIA v8: inteligencia artificial de monstruos activada."
-  );
-
-})();
-  // ======================================================
-// AETHERIA REALMS v8
-// BLOQUE 5: DOMADOR Y ENTRENAMIENTO DE MASCOTAS
-// ======================================================
-
-(function () {
-  "use strict";
-
-  if (window.__AETHERIA_V8_PETS__) return;
-  window.__AETHERIA_V8_PETS__ = true;
-
-  // ------------------------------------------------------
-  // 1. CONFIGURACIÓN
-  // ------------------------------------------------------
-
-  const PET_CONFIG = {
-    maxPets: 3,
-    maxLevel: 10,
-    baseXp: 5,
-    attackBonusPerLevel: 0.08
-  };
-
-  saveData.tamedPets = Array.isArray(saveData.tamedPets)
-    ? saveData.tamedPets
-    : [];
-
-  // ------------------------------------------------------
-  // 2. PREPARAR DATOS DE ENTRENAMIENTO
-  // ------------------------------------------------------
-
-  function preparePetData(pet) {
-    if (!pet || typeof pet !== "object") return pet;
-
-    if (!Number.isFinite(pet.bondLevel)) {
-      pet.bondLevel = 1;
-    }
-
-    if (!Number.isFinite(pet.bondXp)) {
-      pet.bondXp = 0;
-    }
-
-    pet.bondLevel = Math.max(
-      1,
-      Math.min(PET_CONFIG.maxLevel, pet.bondLevel)
-    );
-
-    return pet;
-  }
-
-  saveData.tamedPets.forEach(preparePetData);
-
-  // ------------------------------------------------------
-  // 3. INTEGRAR CON LAS MASCOTAS EXISTENTES
-  // ------------------------------------------------------
-
-  const previousSpawnPetV8 = WorldScene.prototype.spawnPet;
-
-  WorldScene.prototype.spawnPet = function (petData) {
-    if (!petData) return;
-
-    preparePetData(petData);
-
-    previousSpawnPetV8.call(this, petData);
-
-    if (!this.pets || !this.pets.length) return;
-
-    const pet = this.pets[this.pets.length - 1];
-
-    pet.bondLevel = petData.bondLevel;
-    pet.bondXp = petData.bondXp;
-
-    pet._v8BaseAtk = pet.atk;
-
-    pet.atk = Math.max(
-      2,
-      Math.round(
-        pet._v8BaseAtk *
-        (1 + (pet.bondLevel - 1) *
-        PET_CONFIG.attackBonusPerLevel)
-      )
-    );
-  };
-
-  // ------------------------------------------------------
-  // 4. EXPERIENCIA DE LAS MASCOTAS
-  // ------------------------------------------------------
-
-  function trainPet(petData) {
-    preparePetData(petData);
-
-    if (petData.bondLevel >= PET_CONFIG.maxLevel) {
-      return false;
-    }
-
-    petData.bondXp += PET_CONFIG.baseXp;
-
-    const requiredXp = 20 + (
-      (petData.bondLevel - 1) * 15
-    );
-
-    if (petData.bondXp < requiredXp) {
-      return false;
-    }
-
-    petData.bondXp -= requiredXp;
-    petData.bondLevel++;
-
-    return true;
-  }
-
-  // ------------------------------------------------------
-  // 5. RECOMPENSAR A LAS BESTIAS AL DERROTAR MONSTRUOS
-  // ------------------------------------------------------
-
-  const previousKillMobV8 = WorldScene.prototype.killMob;
-
-  WorldScene.prototype.killMob = function (mob) {
-
-    if (
-      saveData.class === "summoner" &&
-      mob &&
-      !mob._v8PetTrainingRewarded
-    ) {
-      mob._v8PetTrainingRewarded = true;
-
-      const pets = Array.isArray(saveData.tamedPets)
-        ? saveData.tamedPets
-        : [];
-
-      let leveledUp = false;
-
-      pets.forEach(function (petData) {
-        if (trainPet(petData)) {
-          leveledUp = true;
-        }
-      });
-
-      if (leveledUp) {
-        this.showToast("🐾 ¡Una de tus bestias ha subido de nivel!");
-      }
-
-      // Actualizar el ataque de las mascotas activas.
-      if (this.pets) {
-        this.pets.forEach(function (pet, index) {
-          const data = pets[index];
-
-          if (!data) return;
-
-          preparePetData(data);
-
-          const baseAtk = pet._v8BaseAtk || pet.atk;
-
-          pet.bondLevel = data.bondLevel;
-          pet.bondXp = data.bondXp;
-
-          pet.atk = Math.max(
-            2,
-            Math.round(
-              baseAtk *
-              (1 + (data.bondLevel - 1) *
-              PET_CONFIG.attackBonusPerLevel)
-            )
-          );
-
-          pet._v8BaseAtk = baseAtk;
-        });
-      }
-
-      if (typeof this.saveGame === "function") {
-        this.saveGame();
-      }
-    }
-
-    previousKillMobV8.call(this, mob);
-  };
-
-  // ------------------------------------------------------
-  // 6. INFORMACIÓN DEL ENTRENAMIENTO
-  // ------------------------------------------------------
-
-  window.AETHERIA_V8.petTraining = {
-    enabled: true,
-    maxLevel: PET_CONFIG.maxLevel,
-    attackBonusPerLevel: PET_CONFIG.attackBonusPerLevel,
-    maxPets: PET_CONFIG.maxPets
-  };
-
-  console.log(
-    "AETHERIA v8: entrenamiento de mascotas activado."
-  );
-
-})();
-  // ======================================================
-// AETHERIA REALMS v8
-// BLOQUE 6: EVOLUCIÓN DEL NIGROMANTE
-// ======================================================
-
-(function () {
-  "use strict";
-
-  if (window.__AETHERIA_V8_NECRO__) return;
-  window.__AETHERIA_V8_NECRO__ = true;
-
-  const MAX_RANK = 10;
-  const XP_PER_KILL = 5;
-
-  // Preparar progreso sin borrar las almas existentes.
-  saveData.necroProgress =
-    saveData.necroProgress || {
-      xp: 0,
-      rank: 1
-    };
-
-  const progress = saveData.necroProgress;
-
-  if (!Number.isFinite(progress.xp)) progress.xp = 0;
-  if (!Number.isFinite(progress.rank)) progress.rank = 1;
-
-  progress.rank = Math.max(
-    1,
-    Math.min(MAX_RANK, progress.rank)
-  );
-
-  // ------------------------------------------------------
-  // 1. MEJORAR LAS INVOCACIONES
-  // ------------------------------------------------------
-
-  const oldSpawnMinionV8 = WorldScene.prototype.spawnMinion;
-
-  WorldScene.prototype.spawnMinion = function (type, permanent) {
-
-    oldSpawnMinionV8.call(this, type, permanent);
-
-    if (!this.minions || !this.minions.length) return;
-
-    const minion = this.minions[this.minions.length - 1];
-
-    if (!minion || minion.type !== type) return;
-
-    minion._v8BaseAtk = minion.atk;
-
-    minion.atk = Math.max(
-      2,
-      Math.round(
-        minion._v8BaseAtk *
-        (1 + (progress.rank - 1) * 0.08)
-      )
-    );
-
-    minion._v8Rank = progress.rank;
-  };
-
-  // ------------------------------------------------------
-  // 2. EXPERIENCIA DEL NIGROMANTE
-  // ------------------------------------------------------
-
-  function awardNecroExperience(scene) {
-
-    progress.xp += XP_PER_KILL;
-
-    const required = 50 + (
-      (progress.rank - 1) * 35
-    );
-
-    if (
-      progress.xp >= required &&
-      progress.rank < MAX_RANK
-    ) {
-      progress.xp -= required;
-      progress.rank++;
-
-      // Mejorar las invocaciones que ya están activas.
-      if (scene.minions) {
-        scene.minions.forEach(function (minion) {
-
-          if (!minion || !minion.sprite) return;
-
-          const base = minion._v8BaseAtk || minion.atk;
-
-          minion._v8BaseAtk = base;
-
-          minion.atk = Math.max(
-            2,
-            Math.round(
-              base *
-              (1 + (progress.rank - 1) * 0.08)
-            )
-          );
-
-          minion._v8Rank = progress.rank;
-        });
-      }
-
-      scene.showToast(
-        "💀 ¡Tus poderes oscuros aumentaron! Rango " +
-        progress.rank
-      );
-
-      if (scene.saveGame) scene.saveGame();
-    }
-  }
-
-  // ------------------------------------------------------
-  // 3. RECOMPENSAS POR DERROTAR MONSTRUOS
-  // ------------------------------------------------------
-
-  const oldKillMobNecroV8 = WorldScene.prototype.killMob;
-
-  WorldScene.prototype.killMob = function (mob) {
-
-    const isNecromancer =
-      saveData.class === "necromancer";
-
-    oldKillMobNecroV8.call(this, mob);
-
-    if (
-      isNecromancer &&
-      mob &&
-      !mob._v8NecroRewarded
-    ) {
-      mob._v8NecroRewarded = true;
-
-      awardNecroExperience(this);
-    }
-  };
-
-  // ------------------------------------------------------
-  // 4. INFORMACIÓN DEL SISTEMA
-  // ------------------------------------------------------
-
-  window.AETHERIA_V8.necromancer = {
-    enabled: true,
-    maxRank: MAX_RANK,
-    xpPerKill: XP_PER_KILL,
-    attackBonusPerRank: 0.08
-  };
-
-  console.log(
-    "AETHERIA v8: evolución del Nigromante activada."
-  );
-
-})();
-  
-// ===== PARCHE v8 - BLOQUE 7: PROGRESION Y RECOMPENSAS =====
-(function () {
-  if (window.__AETHERIA_V8_PROGRESS__) return;
-  window.__AETHERIA_V8_PROGRESS__ = true;
-
-  saveData.v8Progress = saveData.v8Progress || {};
-  saveData.v8Progress.levelRewards =
-    saveData.v8Progress.levelRewards || {};
-
-  const oldKillMobV8Progress = WorldScene.prototype.killMob;
-
-  WorldScene.prototype.killMob = function (mob) {
-    const previousLevel = this.playerLevel || saveData.level || 1;
-
-    // Mantener la experiencia y subida de nivel originales.
-    oldKillMobV8Progress.call(this, mob);
-
-    const currentLevel = this.playerLevel || previousLevel;
-
-    if (currentLevel <= previousLevel) return;
-
-    // Recompensas especiales cada cinco niveles.
-    for (
-      let milestone = 5;
-      milestone <= currentLevel;
-      milestone += 5
-    ) {
-      const rewardKey = "level_" + milestone;
-
-      if (saveData.v8Progress.levelRewards[rewardKey]) continue;
-
-      // Marcar antes de entregar para evitar duplicados.
-      saveData.v8Progress.levelRewards[rewardKey] = true;
-
-      const copperReward = 50 + milestone * 10;
-      const silverReward = Math.floor(milestone / 10);
-
-      saveData.coins = saveData.coins || {
-        copper: 0,
-        silver: 0,
-        gold: 0,
-        crystal: 0,
-        essence: 0
-      };
-
-      saveData.coins.copper =
-        (saveData.coins.copper || 0) + copperReward;
-
-      if (silverReward > 0) {
-        saveData.coins.silver =
-          (saveData.coins.silver || 0) + silverReward;
-      }
-
-      if (typeof normalizeCoins === "function") {
-        normalizeCoins();
-      }
-
-      this.showToast(
-        "🏆 ¡Recompensa de nivel " + milestone +
-        "! +" + copperReward + " cobre" +
-        (silverReward > 0 ? " y +" + silverReward + " plata" : "")
-      );
-    }
-
-    if (this.updateCoinsHUD) this.updateCoinsHUD();
-    if (this.saveGame) this.saveGame();
-  };
-
-  window.AETHERIA_V8 = window.AETHERIA_V8 || {};
-  window.AETHERIA_V8.progression = true;
-
-  console.log("AETHERIA v8: progresión y recompensas activadas.");
-})();
- // ===== FIN BLOQUE 7 =====
-
- // ===== PARCHE v8 - BLOQUE 8: EQUIPO Y MEJORAS =====
-(function () {
-  if (window.__AETHERIA_V8_EQUIPMENT__) return;
-  window.__AETHERIA_V8_EQUIPMENT__ = true;
-
-  const slots = ["weapon", "offhand", "armor"];
-
-  // Preparar los objetos equipados para las mejoras.
-  slots.forEach(slot => {
-    const item = saveData.equipped && saveData.equipped[slot];
-    if (item) {
-      item.v8Enhance = Math.max(0, Number(item.v8Enhance) || 0);
-    }
-  });
-
-  // Calcular las bonificaciones de las mejoras.
-  const oldRecalcStatsV8 = recalcStats;
-
-  recalcStats = function () {
-    oldRecalcStatsV8();
-
-    const eq = saveData.equipped || {};
-
-    if (eq.weapon) {
-      saveData.baseAtk += (eq.weapon.v8Enhance || 0) * 2;
-    }
-
-    if (eq.armor) {
-      saveData.maxHp += (eq.armor.v8Enhance || 0) * 10;
-    }
-
-    if (eq.offhand) {
-      saveData.maxHp += (eq.offhand.v8Enhance || 0) * 4;
-    }
-  };
-
-  // Mejorar una pieza de equipo.
-  WorldScene.prototype.enhanceEquipmentV8 = function (slot) {
-    if (!slots.includes(slot)) return;
-
-    const item = saveData.equipped[slot];
-
-    if (!item) {
-      this.showToast("❌ No tienes equipo en esa ranura.");
-      return;
-    }
-
-    const level = Math.max(0, Number(item.v8Enhance) || 0);
-
-    if (level >= 5) {
-      this.showToast("🌟 ¡Este equipo ya alcanzó +5!");
-      return;
-    }
-
-    const cost = 20 + level * 30;
-
-    if (saveData.coins.copper < cost) {
-      this.showToast("❌ Necesitas " + cost + " de cobre.");
-      return;
-    }
-
-    saveData.coins.copper -= cost;
-    item.v8Enhance = level + 1;
-
-    normalizeCoins();
-    recalcStats();
-
-    this.playerMaxHp = saveData.maxHp;
-    this.playerHp = Math.min(this.playerHp, this.playerMaxHp);
-
-    this.showToast(
-      "✨ " + item.name + " mejorado a +" + item.v8Enhance
-    );
-
-    this.updateHUD();
-    this.updateCoinsHUD();
-    this.renderInvTab("equip");
-    this.saveGame();
-  };
-
-  // Mostrar mejoras en la pestaña de equipo.
-  const oldRenderEquipV8 = WorldScene.prototype.renderInvTab;
-
-  WorldScene.prototype.renderInvTab = function (tab) {
-    oldRenderEquipV8.call(this, tab);
-
-    if (tab !== "equip") return;
-
-    const container = document.getElementById("inv-content");
-    if (!container) return;
-
-    const eq = saveData.equipped || {};
-
-    const labels = {
-      weapon: "⚔️ Mejorar arma",
-      offhand: "🛡️ Mejorar equipo secundario",
-      armor: "👕 Mejorar armadura"
-    };
-
-    slots.forEach(slot => {
-      const item = eq[slot];
-      if (!item) return;
-
-      const level = item.v8Enhance || 0;
-      const cost = 20 + level * 30;
-
-      const button = document.createElement("button");
-      button.className = "branch-btn";
-      button.style.width = "100%";
-      button.style.marginTop = "6px";
-
-      button.textContent =
-        labels[slot] + " +" + level +
-        (level >= 5 ? " (MÁXIMO)" : " · " + cost + " cobre");
-
-      button.disabled = level >= 5;
-
-      button.onclick = () => {
-        this.enhanceEquipmentV8(slot);
-      };
-
-      container.appendChild(button);
-    });
-  };
-
-  // Recalcular estadísticas al activar el bloque.
-  recalcStats();
-
-  if (typeof currentScene !== "undefined" && currentScene) {
-    currentScene.playerMaxHp = saveData.maxHp;
-    currentScene.playerHp = Math.min(
-      currentScene.playerHp,
-      currentScene.playerMaxHp
-    );
-  }
-
-  window.AETHERIA_V8 = window.AETHERIA_V8 || {};
-  window.AETHERIA_V8.equipment = true;
-
-  console.log("AETHERIA v8: mejoras de equipo activadas.");
-})();
- // ===== FIN BLOQUE 8 =====
-
-// ===== AETHERIA REALMS v8: BLOQUE 9 =====
-// JEFE ESPECIAL: SLIME OSCURO ANCESTRAL
-
-(function () {
-  if (window.__AETHERIA_V8_BOSS__) return;
-  window.__AETHERIA_V8_BOSS__ = true;
-
-  if (!window.AETHERIA_V8) window.AETHERIA_V8 = {};
-
-  if (!saveData.v8Progress) saveData.v8Progress = {};
-
-  saveData.v8Progress.undergroundKills =
-    saveData.v8Progress.undergroundKills || 0;
-
-  saveData.v8Progress.bossesDefeated =
-    saveData.v8Progress.bossesDefeated || 0;
-
-  // Crear al jefe utilizando el monstruo original
-  // para conservar sus gráficos y colisiones.
-  WorldScene.prototype.spawnBossV8 = function () {
-    if (!this.player || !this.isUnderground) return null;
-
-    const alreadyExists = (this.mobs || []).some(
-      mob => mob.isV8Boss
-    );
-
-    if (alreadyExists) return null;
-
-    const x = Phaser.Math.Clamp(
-      this.player.x + TILE * 6,
-      TILE * 3,
-      MAP_W * TILE - TILE * 3
-    );
-
-    const y = Phaser.Math.Clamp(
-      this.player.y,
-      TILE * 3,
-      MAP_H * TILE - TILE * 3
-    );
-
-    const boss = this.createMob("dark_slime", x, y);
-
-    if (!boss) return null;
-
-    boss.isV8Boss = true;
-
-    // Estadísticas especiales del jefe.
-    boss.data = {
-      ...boss.data,
-      name: "Slime Oscuro Ancestral",
-      hp: 1200,
-      atk: 34,
-      speed: 52,
-      xp: 2400,
-      drops: {
-        copper: [80, 140],
-        silver: [3, 7],
-        gold: [1, 3]
-      }
-    };
-
-    boss.hp = 1200;
-    boss.maxHp = 1200;
-
-    // Apariencia mejorada.
-    boss.sprite.setScale(1.8);
-
-    if (boss.sprite.setTint) {
-      boss.sprite.setTint(0xffb347);
-    }
-
-    boss.hpTag.setText("👑 ANCESTRAL: 1200");
-
-    if (boss.barBg) {
-      boss.barBg.width = 58;
-      boss.barBg.setPosition(boss.sprite.x, boss.sprite.y - 30);
-    }
-
-    if (boss.barFill) {
-      boss.barFill.width = 58;
-      boss.barFill.setPosition(boss.sprite.x - 29, boss.sprite.y - 30);
-    }
-
-    this.showToast("👑 ¡HA APARECIDO EL SLIME ANCESTRAL!");
-
-    if (this.saveGame) this.saveGame();
-
-    return boss;
-  };
-
-  // Contabilizar monstruos derrotados y recompensar al vencer al jefe.
-  const oldKillBossV8 = WorldScene.prototype.killMob;
-
-  WorldScene.prototype.killMob = function (mob) {
-    if (!mob) return;
-
-    const wasBoss = !!mob.isV8Boss;
-
-    oldKillBossV8.call(this, mob);
-
-    if (wasBoss) {
-      saveData.v8Progress.bossesDefeated =
-        (saveData.v8Progress.bossesDefeated || 0) + 1;
-
-      saveData.v8Progress.undergroundKills = 0;
-
-      saveData.coins.copper += 100;
-
-      normalizeCoins();
-
-      this.showToast("🏆 ¡JEFE DERROTADO! +100 cobre");
-
-      if (this.updateCoinsHUD) this.updateCoinsHUD();
-      if (this.saveGame) this.saveGame();
-
-      return;
-    }
-
-    // Solo cuentan los monstruos normales del subsuelo.
-    if (this.isUnderground) {
-      saveData.v8Progress.undergroundKills =
-        (saveData.v8Progress.undergroundKills || 0) + 1;
-
-      if (saveData.v8Progress.undergroundKills >= 12) {
-        const bossExists = (this.mobs || []).some(
-          enemy => enemy.isV8Boss
-        );
-
-        if (!bossExists) {
-          saveData.v8Progress.undergroundKills = 0;
-          this.spawnBossV8();
-        }
-      }
-
-      if (this.saveGame) this.saveGame();
-    }
-  };
-
-  window.AETHERIA_V8.bosses = true;
-
-  console.log("AETHERIA v8: jefe ancestral añadido.");
-})();
-
-// ===== AETHERIA REALMS v8: BLOQUE 10 =====
-// GUARDADO, MIGRACION Y COMPATIBILIDAD
-
-(function () {
-  if (window.__AETHERIA_V8_FINAL__) return;
-  window.__AETHERIA_V8_FINAL__ = true;
-
-  if (!window.AETHERIA_V8) {
-    window.AETHERIA_V8 = {};
-  }
-
-  // Reparar datos sin borrar el progreso existente.
-  function finalizeV8Save() {
-    if (!saveData || typeof saveData !== "object") return;
-
-    saveData.aetheriaVersion = 8;
-
-    if (!saveData.coins) {
-      saveData.coins = {};
-    }
-
-    ["copper", "silver", "gold", "crystal", "essence"]
-      .forEach(key => {
-        if (!Number.isFinite(saveData.coins[key])) {
-          saveData.coins[key] = 0;
-        }
-      });
-
-    if (!Array.isArray(saveData.inventory)) {
-      saveData.inventory = new Array(64).fill(null);
-    }
-
-    while (saveData.inventory.length < 64) {
-      saveData.inventory.push(null);
-    }
-
-    if (!saveData.equipped) {
-      saveData.equipped = {
-        weapon: null,
-        offhand: null,
-        armor: null
-      };
-    }
-
-    ["weapon", "offhand", "armor"].forEach(slot => {
-      if (!(slot in saveData.equipped)) {
-        saveData.equipped[slot] = null;
-      }
-    });
-
-    if (!saveData.v8Progress) {
-      saveData.v8Progress = {};
-    }
-
-    if (!Array.isArray(saveData.tamedPets)) {
-      saveData.tamedPets = [];
-    }
-
-    if (!saveData.necroProgress) {
-      saveData.necroProgress = {
-        xp: 0,
-        rank: 1
-      };
-    }
-
-    if (typeof saveData.petFainted !== "boolean") {
-      saveData.petFainted = false;
-    }
-  }
-
-  finalizeV8Save();
-
-  // Mantener las reparaciones antes de cada guardado.
-  const previousSaveV8 = WorldScene.prototype.saveGame;
-
-  WorldScene.prototype.saveGame = function () {
-    finalizeV8Save();
-
-    if (typeof normalizeCoins === "function") {
-      normalizeCoins();
-    }
-
-    previousSaveV8.call(this);
-  };
-
-  // Comprobar que los datos guardados siguen siendo legibles.
-  window.checkAetheriaSaveV8 = function () {
-    try {
-      const stored = localStorage.getItem("aetheria_save");
-
-      if (!stored) return false;
-
-      const parsed = JSON.parse(stored);
-
-      return !!(
-        parsed &&
-        typeof parsed === "object" &&
-        parsed.name &&
-        parsed.class
-      );
-    } catch (error) {
-      return false;
-    }
-  };
-
-  window.AETHERIA_V8.ready = true;
-
-  console.log("AETHERIA REALMS v8: parche finalizado.");
-  console.log("Versión de datos:", saveData.aetheriaVersion);
-})();
 </script>
 </body>
 </html>
