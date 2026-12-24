@@ -989,7 +989,11 @@ updateCoinsHUD() {
   document.getElementById("coin-essence").textContent = "🟣 " + c.essence;
 }
 saveGame() {
-  update(time, delta) {
+  saveData.hp = this.playerHp; saveData.level = this.playerLevel; saveData.xp = this.playerXp;
+  if (!this.isUnderground) { saveData.x = Math.round(this.player.x/TILE); saveData.y = Math.round(this.player.y/TILE); }
+  try { localStorage.setItem("aetheria_save", JSON.stringify(saveData)); } catch(e) {}
+}
+update(time, delta) {
     const dt = delta/1000;
     if (this.attackCooldown > 0) this.attackCooldown -= dt;
     if (this.skillCooldown > 0) this.skillCooldown -= dt;
