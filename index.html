@@ -1171,6 +1171,48 @@ function startGame() {
   game = new Phaser.Game({ type:Phaser.AUTO, parent:"game", width:window.innerWidth, height:window.innerHeight, scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH}, physics:{default:"arcade",arcade:{debug:false}}, scene:[WorldScene] });
 }
 initStartScreen();
+  // ===== PARCHE V17: OCULTAR DOMADOR Y NIGROMANTE (temporal) =====
+(function () {
+  if (window.__AETHERIA_V17__) return;
+  window.__AETHERIA_V17__ = true;
+
+  // 1) Eliminar del selector las 2 clases problemáticas
+  const grid = document.getElementById("class-grid");
+  if (grid) {
+    const btns = grid.querySelectorAll(".class-btn");
+    btns.forEach(btn => {
+      const txt = btn.textContent || "";
+      if (txt.indexOf("Domador") !== -1 || txt.indexOf("Nigromante") !== -1) {
+        btn.remove();
+      }
+    });
+  }
+
+  // 2) Si alguien tuviera guardado Domador o Nigromante, forzar clase segura
+  try {
+    const saved = localStorage.getItem("aetheria_save");
+    if (saved) {
+      const data = JSON.parse(saved);
+      if (data.class === "summoner" || data.class === "necromancer") {
+        data.class = "guardian";
+        localStorage.setItem("aetheria_save", JSON.stringify(data));
+      }
+    }
+  } catch (e) {}
+
+  // 3) En startGame, si por alguna razón el jugador elige esas clases, redirigir a guardián
+  if (typeof startGame === "function") {
+    const _origStartGame = window.startGame;
+    window.startGame = function () {
+      if (window.selectedClass === "summoner" || window.selectedClass === "necromancer") {
+        window.selectedClass = "guardian";
+      }
+      return _origStartGame.apply(this, arguments);
+    };
+  }
+
+  console.log("v17: Domador y Nigromante ocultos temporalmente");
+})();
 </script>
 </body>
 </html>
