@@ -1213,6 +1213,61 @@ initStartScreen();
 
   console.log("v17: Domador y Nigromante ocultos temporalmente");
 })();
+  // ===== PARCHE V18: SPRITES REALES DE LOS NPCs =====
+(function () {
+  if (window.__AETHERIA_V18__) return;
+  window.__AETHERIA_V18__ = true;
+
+  // 1) Cargar los 4 PNG en preload
+  const _origPreload = WorldScene.prototype.preload;
+  WorldScene.prototype.preload = function () {
+    if (_origPreload) _origPreload.call(this);
+    this.load.image("npc_blacksmith_img", "assets/npc_blacksmith.png");
+    this.load.image("npc_merchant_img",   "assets/npc_merchant.png");
+    this.load.image("npc_healer_img",     "assets/npc_healer.png");
+    this.load.image("npc_alchemist_img",  "assets/npc_alchemist.png");
+  };
+
+  // 2) Reemplazar el sprite visual del NPC (pero mantener colisiones y lógica)
+  const _origCreate = WorldScene.prototype.create;
+  WorldScene.prototype.create = function () {
+    _origCreate.call(this);
+
+    // Añadir sprites reales de los NPCs encima de los geométricos (que ocultamos)
+    if (this.npcSprites) {
+      this.npcSprites.forEach(npc => {
+        const key = "npc_" + npc.data.type + "_img";
+        if (!this.textures.exists(key)) return;
+
+        // Ocultar el sprite geométrico original (el contenedor con rectángulos/círculos)
+        if (npc.sprite && npc.sprite.setVisible) {
+          npc.sprite.list.forEach(child => { if (child.setVisible) child.setVisible(false); });
+        }
+
+        // Crear la imagen real del NPC
+        const img = this.add.image(npc.sprite.x, npc.sprite.y, key)
+          .setOrigin(0.5, 0.78)   // pies al suelo
+          .setScale(0.14)          // ajustable
+          .setDepth(11);
+        img.npcData = npc.data;
+
+        // Animación sutil de "respiración"
+        this.tweens.add({
+          targets: img,
+          y: img.y - 3,
+          duration: 1800,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.easeInOut"
+        });
+
+        npc.visual = img;  // guardar referencia
+      });
+    }
+  };
+
+  console.log("v18: sprites reales de NPCs conectados");
+})();
 </script>
 </body>
 </html>
