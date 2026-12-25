@@ -1268,6 +1268,123 @@ initStartScreen();
 
   console.log("v18: sprites reales de NPCs conectados");
 })();
+  // ===== PARCHE V19: MOBS CON SPRITES ANIMADOS =====
+(function () {
+  if (window.__AETHERIA_V19__) return;
+  window.__AETHERIA_V19__ = true;
+
+  const MOB_KEYS = ["rat_small","slime_small","bat_small","rat_giant","spider","skeleton","dark_slime"];
+  const MOB_W = 128, MOB_H = 128;
+
+  // 1) PRELOAD: cargar las 7 hojas
+  const _origPreload = WorldScene.prototype.preload;
+  WorldScene.prototype.preload = function () {
+    if (_origPreload) _origPreload.call(this);
+    MOB_KEYS.forEach(k => {
+      this.load.spritesheet("mob_sheet_" + k, "assets/mob_" + k + ".png", { frameWidth: MOB_W, frameHeight: MOB_H });
+    });
+  };
+
+  // 2) CREAR ANIMACIONES
+  function createMobAnims(scene) {
+    if (scene.anims.exists("mobwalk_down_rat_small")) return;
+    MOB_KEYS.forEach(k => {
+      const dirs = [
+        { key: "mobwalk_down_"  + k, frames: [0,1,2,3] },
+        { key: "mobwalk_left_"  + k, frames: [4,5,6,7] },
+        { key: "mobwalk_right_" + k, frames: [8,9,10,11] },
+        { key: "mobwalk_up_"    + k, frames: [12,13,14,15] }
+      ];
+      dirs.forEach(d => {
+        scene.anims.create({
+          key: d.key,
+          frames: d.frames.map(i => ({ key: "mob_sheet_" + k, frame: i })),
+          frameRate: 8, repeat: -1
+        });
+      });
+    });
+  }
+
+  // 3) Modificar create() para crear animaciones y convertir mobs a sprites reales
+  const _origCreate = WorldScene.prototype.create;
+  WorldScene.prototype.create = function () {
+    _origCreate.call(this);
+    createMobAnims(this);
+
+    if (this.mobs && this.mobs.length) {
+      this.mobs.forEach(mob => this._upgradeMobToSprite(mob));
+    }
+  };
+
+  // 4) Función para upgrade de mob individual
+  WorldScene.prototype._upgradeMobToSprite = function (mob) {
+    if (!mob || !mob.sprite || mob._v19Upgraded) return;
+    const k = mob.type;
+    if (!this.textures.exists("mob_sheet_" + k)) return;
+    mob._v19Upgraded = true;
+
+    // Ocultar el sprite geométrico (contenedor con rectángulos/círculos)
+    if (mob.sprite.list) {
+      mob.sprite.list.forEach(child => { if (child.setVisible) child.setVisible(false); });
+    }
+
+    // Crear sprite animado encima
+    const px = mob.sprite.x, py = mob.sprite.y;
+    const mobSprite = this.add.sprite(px, py, "mob_sheet_" + k, 0)
+      .setOrigin(0.5, 0.85)
+      .setScale(0.20)
+      .setDepth(10);
+    mob._v19Sprite = mobSprite;
+    mobSprite.anims.play("mobwalk_down_" + k, true);
+
+    // Ajustar el cuerpo físico al nuevo sprite
+    if (mob.sprite.body) {
+      const b = mob.sprite.body;
+      // El body sigue en el contenedor original, no lo tocamos (mantiene colisiones)
+    }
+  };
+
+  // 5) Actualizar animaciones de mobs según su movimiento (en update)
+  const _origUpdate = WorldScene.prototype.update;
+  WorldScene.prototype.update = function (time, delta) {
+    try { _origUpdate.call(this, time, delta); } catch (e) { console.warn("update catch v19:", e); }
+
+    if (!this.mobs) return;
+    this.mobs.forEach(mob => {
+      if (!mob._v19Sprite || !mob._v19Sprite.active) return;
+      const sp = mob._v19Sprite;
+      // Sincronizar sprite con la posición del contenedor
+      sp.x = mob.sprite.x;
+      sp.y = mob.sprite.y;
+
+      // Decidir animación según velocidad
+      const vx = mob.sprite.body ? mob.sprite.body.velocity.x : 0;
+      const vy = mob.sprite.body ? mob.sprite.body.velocity.y : 0;
+      if (Math.abs(vx) > 5 || Math.abs(vy) > 5) {
+        let dir = "down";
+        if (Math.abs(vx) > Math.abs(vy)) dir = vx > 0 ? "right" : "left";
+        else dir = vy > 0 ? "down" : "up";
+        const animKey = "mobwalk_" + dir + "_" + mob.type;
+        if (sp.anims.currentAnim?.key !== animKey) sp.anims.play(animKey, true);
+        sp.setFlipX(dir === "left");
+      } else {
+        if (sp.anims.isPlaying) sp.anims.pause();
+      }
+    });
+  };
+
+  // 6) Limpiar el sprite animado al morir un mob
+  const _origKill = WorldScene.prototype.killMob;
+  WorldScene.prototype.killMob = function (mob) {
+    if (mob && mob._v19Sprite) {
+      mob._v19Sprite.destroy();
+      mob._v19Sprite = null;
+    }
+    return _origKill.call(this, mob);
+  };
+
+  console.log("v19: mobs con sprites animados conectados");
+})();
 </script>
 </body>
 </html>
