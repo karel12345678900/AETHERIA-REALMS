@@ -1471,8 +1471,10 @@ initStartScreen();
     mob._v19Upgraded = true;
 
     if (mob.sprite.list) {
-      mob.sprite.list.forEach(child => { if (child.setVisible) child.setVisible(false); });
-    }
+      if (mob.sprite.setVisible) mob.sprite.setVisible(false);
+if (mob.sprite.list) {
+  mob.sprite.list.forEach(child => { if (child.setVisible) child.setVisible(false); });
+}
 
     const px = mob.sprite.x, py = mob.sprite.y;
     const mobSprite = this.add.sprite(px, py, "mob_sheet_" + k, 0)
