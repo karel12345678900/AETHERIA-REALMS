@@ -1193,71 +1193,60 @@ class WorldScene extends Phaser.Scene {
   }
 
   // ===== RENDERIZAR MAPA CON TILESETS =====
-  renderMap() {
-    // Fondo base (pasto o subsuelo)
-    const baseKey = this.isUnderground ? "tiles_wall" : "tiles_grass";
-    this.add.tileSprite(0, 0, MAP_W * TILE, MAP_H * TILE, baseKey, 0).setOrigin(0).setDepth(-25);
+ renderMap() {
+  // ===== FONDO BASE: pasto o subsuelo (un solo tileSprite, muy eficiente) =====
+  const baseKey = this.isUnderground ? "tiles_wall" : "tiles_grass";
+  this.add.tileSprite(0, 0, MAP_W * TILE, MAP_H * TILE, baseKey, 0).setOrigin(0).setDepth(-25);
 
-    // Recorrer tiles y poner sprites reales
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
-        const t = this.MAP[y][x];
-        const px = x * TILE + 16;
-        const py = y * TILE + 16;
+  // ===== TILES REPETITIVOS: usar tileSprite (eficiente) =====
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const t = this.MAP[y][x];
+      const px = x * TILE + 16;
+      const py = y * TILE + 16;
 
-        if (t === 3) {
-          // Camino
-          this.add.image(px, py, "tiles_path", 0).setDepth(-20);
-        } else if (t === 2) {
-          // Agua
-          this.add.image(px, py, "tiles_water", 0).setDepth(-20);
-        } else if (t === 7) {
-          // Muralla
-          this.add.image(px, py, "tiles_wall", 0).setDepth(-20);
-        } else if (t === 8) {
-          // Alcantarilla
-          this.add.image(px, py, "tiles_stairs", 48).setDepth(-20);
-        } else if (t === 9) {
-          // Puerta
-          this.add.image(px, py, "tiles_stairs", 0).setDepth(-20);
-        } else if (t === 10) {
-          // Muro casa
-          this.add.image(px, py, "tiles_wall", 0).setDepth(-20);
-        } else if (t === 11) {
-          // Escalera
-          this.add.image(px, py, "tiles_stairs", 0).setDepth(-20);
-        } else if (t === 6 && this.isUnderground) {
-          this.add.image(px, py, "tiles_wall", 0).setDepth(-20).setTint(0x444444);
-        } else if (t === 1) {
-          // Árbol
-          const tree = this.add.image(px, py + 6, "tiles_nature", 0).setOrigin(0.5, 0.85);
-          tree.setDepth(py + 6);
-          if (Math.random() < 0.35) {
-            const colors = [0xff6b9d, 0xffe66d, 0xffffff, 0xa29bfe];
-            this.add.circle(px + (Math.random() * 16 - 8), py + (Math.random() * 16 - 8), 2, colors[Math.floor(Math.random() * 4)], 0.9).setDepth(-18);
-          }
-        }
+      if (t === 3) {
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_path", 0).setDepth(-20);
+      } else if (t === 2) {
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_water", 0).setDepth(-20);
+      } else if (t === 7) {
+        // Muralla: almenas arriba (frame 0), muro liso abajo (frame 32)
+        const isTop = (y === 7 || y === 33);
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_wall", isTop ? 0 : 32).setDepth(-20);
+      } else if (t === 8) {
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_stairs", 0).setDepth(-20).setTint(0x333333);
+      } else if (t === 9) {
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_stairs", 0).setDepth(-20);
+      } else if (t === 10) {
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_wall", 32).setDepth(-20);
+      } else if (t === 11) {
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_stairs", 0).setDepth(-20);
+      } else if (t === 6 && this.isUnderground) {
+        this.add.tileSprite(px, py, TILE, TILE, "tiles_wall", 32).setDepth(-20).setTint(0x444444);
+      } else if (t === 1) {
+        // Árbol: add.image (son pocos, no saturan)
+        const tree = this.add.image(px, py + 6, "tiles_nature", 0).setOrigin(0.5, 0.85);
+        tree.setDepth(py + 6);
       }
     }
-
-    // Casas con techos (solo aldea)
-    if (!this.isUnderground) {
-      const housePositions = [
-        { x: 14, y: 14, roofIdx: 0 },
-        { x: 32, y: 14, roofIdx: 1 },
-        { x: 14, y: 27, roofIdx: 2 },
-        { x: 32, y: 27, roofIdx: 3 }
-      ];
-      housePositions.forEach(h => {
-        const cx = (h.x + 2) * TILE;
-        const cy = (h.y + 1.5) * TILE;
-        // Base (muro)
-        this.add.tileSprite(cx, cy, 4 * TILE, 3 * TILE, "tiles_wall", 0).setDepth(h.y * TILE);
-        // Techo
-        this.add.tileSprite(cx, cy - TILE, 4 * TILE, TILE * 1.5, "tiles_roof", h.roofIdx * 16).setDepth((h.y + 3) * TILE + 20);
-      });
-    }
   }
+
+  // ===== CASAS (solo aldea) =====
+  if (!this.isUnderground) {
+    const housePositions = [
+      { x: 14, y: 14, roofIdx: 0 },
+      { x: 32, y: 14, roofIdx: 2 },
+      { x: 14, y: 27, roofIdx: 4 },
+      { x: 32, y: 27, roofIdx: 6 }
+    ];
+    housePositions.forEach(h => {
+      const cx = (h.x + 2) * TILE;
+      const cy = (h.y + 1.5) * TILE;
+      this.add.tileSprite(cx, cy, 4 * TILE, 3 * TILE, "tiles_wall", 32).setDepth(h.y * TILE);
+      this.add.tileSprite(cx, cy - TILE, 4 * TILE, TILE * 1.5, "tiles_roof", h.roofIdx * 16).setDepth((h.y + 3) * TILE + 20);
+    });
+  }
+ }
 
   // ===== DECORACIÓN ALDEA =====
   drawVillageDecor() {
