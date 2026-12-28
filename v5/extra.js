@@ -286,3 +286,158 @@ tienda = npc => {
     p.insertBefore(d, p.children[2]);
   }
 };
+// ===== UMBRÍA: el pueblo del subsuelo =====
+let enUmbria = false, cuevaGuardada = null;
+const PORTAL = { x: 17.5 * T, y: 2.8 * T };
+const VECINOS = [
+  { n: "npc_blacksmith", nombre: "Forjadora Rúnica", x: 4, y: 7, umbra: true },
+  { n: "npc_merchant", nombre: "Traficante", x: 15, y: 7, umbra: true },
+  { n: "npc_alchemist", nombre: "Anciano de Umbría", x: 10, y: 5, umbra: true },
+  { n: "npc_healer", nombre: "Oráculo", x: 6, y: 11, umbra: true }
+];
+
+function bajar() {
+  cuevaGuardada = { bichos: monstruos.splice(0), objetos: objetos.splice(0), solidos: [...solidos],
+    rocas: [...rocas], vecinos: npcs.splice(0) };
+  solidos.clear();
+  rocas.clear();
+  for (let x = 0; x < CUEVA.w; x++)
+    for (let y = 0; y < CUEVA.h; y++)
+      if (x === 0 || y === 0 || x === CUEVA.w - 1 || y === CUEVA.h - 1) rocas.add(x + "," + y);
+  rocas.forEach(r => solidos.add(r));
+  for (const [x, y, color] of [[2, 2, 3], [14, 2, 1]]) {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) bloquear(x + i, y + j);
+    objetos.push({ tipo: "casa", px: x * T, py: y * T, y: (y + 3) * T, color });
+  }
+  for (const [x, y, cosa] of [[9, 8, "fuente"], [3, 7, "yunque"], [16, 7, "caja"], [16, 8, "saco"],
+    [7, 3, "farol"], [12, 3, "farol"], [7, 12, "farol"], [12, 12, "farol"], [5, 11, "pozo"],
+    [17, 13, "barril"], [2, 13, "barril"]]) {
+    bloquear(x, y);
+    objetos.push({ tipo: "casa", px: x * T, py: y * T, y: (y + 1) * T, cosa });
+  }
+  for (const p of VECINOS) {
+    npcs.push(p);
+    bloquear(p.x, p.y);
+    objetos.push({ tipo: "npc", p, y: (p.y + 1) * T });
+  }
+  enUmbria = true;
+  yo.x = SALIDA.x; yo.y = SALIDA.y - 20;
+  balas.length = textos.length = efectos.length = 0;
+  sonido(150, 500, 0.6, "triangle");
+}
+
+function volverCueva() {
+  const g = cuevaGuardada;
+  monstruos.push(...g.bichos);
+  objetos.splice(0, objetos.length, ...g.objetos);
+  solidos.clear();
+  g.solidos.forEach(s => solidos.add(s));
+  rocas.clear();
+  g.rocas.forEach(r => rocas.add(r));
+  npcs.splice(0, npcs.length, ...g.vecinos);
+  enUmbria = false;
+  yo.x = PORTAL.x; yo.y = PORTAL.y + 20;
+}
+
+const salirCueva = salir;
+salir = mover => {
+  if (enUmbria) volverCueva();
+  salirCueva(mover);
+};
+
+// Los datos nuevos también se guardan
+const guardarV5 = guardar;
+guardar = () => {
+  guardarV5();
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE));
+    d.runas = yo.runas || 0;
+    d.encargo = yo.encargo;
+    localStorage.setItem(CLAVE, JSON.stringify(d));
+  } catch (e) {}
+};
+
+// Runas (+8% de daño cada una) y encargo del Rey
+const herirV5 = herir;
+herir = (m, dano) => {
+  const vivo = !m.muerto;
+  herirV5(m, Math.round(dano * (1 + 0.08 * (yo.runas || 0))));
+  if (vivo && m.muerto && m.sprite === "rey" && yo.encargo === 1) {
+    yo.encargo = 2;
+    texto(yo.x, yo.y - 75, "¡Vuelve con el Anciano!", "#ffe14a");
+    guardar();
+  }
+};
+
+const tiendaV5 = tienda;
+tienda = npc => {
+  if (!npc.umbra) return tiendaV5(npc);
+  const p = ver(npc.nombre), otra = () => tienda(npc);
+  p.insertAdjacentHTML("beforeend", "<p>🪙 " + dinero(yo.cobre) + "</p>");
+  if (npc.nombre === "Forjadora Rúnica") {
+    const n = yo.runas || 0, precio = 5000 * (n + 1);
+    linea(p, "Runa de poder " + n + "/10", "+8% de daño · " + dinero(precio), "Grabar",
+      () => comprar(precio, () => yo.runas = n + 1, otra), n >= 10 || yo.cobre < precio);
+  } else if (npc.nombre === "Traficante") {
+    linea(p, "Caja de 20 pociones", "Más barata · " + dinero(1900), "Comprar",
+      () => comprar(1900, () => yo.pociones += 20, otra), yo.cobre < 1900);
+    p.insertAdjacentHTML("beforeend", "<p>Pago un 50% más por tu botín.</p>");
+    for (const i in yo.bolsa || {}) {
+      const [nombre, valor] = BOTIN[i], total = Math.round(valor * 1.5) * yo.bolsa[i];
+      linea(p, nombre + " x" + yo.bolsa[i], "Te da " + dinero(total), "Vender",
+        () => { yo.cobre += total; delete yo.bolsa[i]; guardar(); otra(); }).prepend(ico(Number(i)));
+    }
+  } else if (npc.nombre === "Anciano de Umbría") {
+    const e = yo.encargo || 0;
+    linea(p, "📜 El Rey caído", "Derrota al Rey Esqueleto.<br>Premio: " + dinero(50000) + " y 3000 XP",
+      ["Aceptar", "En curso", "Cobrar", "Cumplido"][e], () => {
+        if (e === 0) yo.encargo = 1;
+        else {
+          yo.encargo = 3;
+          yo.cobre += 50000;
+          yo.xp += 3000;
+          while (yo.xp >= yo.nivel * 100) { yo.xp -= yo.nivel * 100; yo.nivel++; }
+        }
+        guardar();
+        otra();
+      }, e === 1 || e === 3);
+  } else {
+    linea(p, "Visión del Oráculo", "Restaura toda tu vida. Gratis.", "Sanar",
+      () => { yo.vida = vidaMax(); otra(); }, yo.vida >= vidaMax());
+  }
+  boton(p, "Cerrar", cerrar);
+};
+
+const hudV5 = pintarHud;
+pintarHud = seguro => {
+  hudV5(seguro);
+  if (!enCueva) return;
+  const b = $("hablar");
+  if (enUmbria) {
+    $("msg").textContent = "Umbría, el pueblo del subsuelo";
+    if (Math.hypot(yo.x - SALIDA.x, yo.y - SALIDA.y) < 45) {
+      b.textContent = "⬆️ Subir";
+      b.onclick = volverCueva;
+    }
+  } else if (Math.hypot(yo.x - PORTAL.x, yo.y - PORTAL.y) < 45) {
+    b.style.display = "block";
+    b.textContent = "⬇️ Bajar a Umbría";
+    b.onclick = bajar;
+  }
+};
+
+const actualizarV5 = actualizar;
+actualizar = dt => {
+  actualizarV5(dt);
+  if (enUmbria) yo.vida = Math.min(vidaMax(), yo.vida + 12 * dt);
+};
+
+// Portal morado dentro de la cueva
+const dibujarSueloCueva = dibujarSuelo;
+dibujarSuelo = (camX, camY, vw, vh) => {
+  dibujarSueloCueva(camX, camY, vw, vh);
+  if (!enCueva || enUmbria) return;
+  const r = 16 + Math.sin(Date.now() / 200) * 2;
+  disco(PORTAL.x, PORTAL.y, r + 5, "#b45cff", 0.35);
+  disco(PORTAL.x, PORTAL.y, r, "#1a0830", 1);
+};
