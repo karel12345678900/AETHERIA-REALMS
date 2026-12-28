@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aetheria Realms</title>
+<body>Cargando...
+<script>
+// Junta las versiones anteriores y agranda el mapa a 200 x 200
+Promise.all(["../v4/index.html", "../v2/mundo.js"].map(u => fetch(u).then(r => r.text())))
+  .then(([html, mundo]) => {
+    mundo = mundo.replace("W = 50, H = 50", "W = 200, H = 200");
+    const s = src => '<script src="' + src + '"><\/script>';
+    html = html.replace(s("../v2/mundo.js"), () => "<script>" + mundo + "<\/script>")
+      .replace(s("extra.js"), () => ["../v4/extra", "../v5/extra", "../v6/extra", "extra", "arte"].map(v => s(v + ".js")).join(""));
+    document.open();
+    document.write(html);
+    document.close();
+  });
+</script>
