@@ -27,7 +27,7 @@ function leerMapa() {
 
 // ---------- Portales a las otras capas ----------
 const ABISMO = { nombre: "Grieta del Abismo", x: 165, y: 150, nivel: 6, w: 60, h: 56, capa: "abismo",
-  jefe: ["TITÁN DE LAVA", "golem_lava", 22000, 90, 75, 15000, 90000, 150] };
+  jefe: ["TITÁN DE LAVA", "titan", 22000, 90, 75, 15000, 90000, 170] };
 const CIELO = { nombre: "Teletransporte al Cielo", x: 33, y: 31, nivel: 10, w: 60, h: 56, capa: "cielo",
   jefe: ["DRAGÓN CELESTIAL", "drag_hielo", 28000, 100, 110, 22000, 150000, 160] };
 GUARIDAS.push(ABISMO, CIELO);
@@ -70,22 +70,13 @@ function aplicarMapa() {
     }
 }
 
-// ---------- Monstruos nuevos: se crean recoloreando imágenes ----------
-const RECOLORES = { drag_hielo: ["dragon", "hue-rotate(190deg)"], drag_sombra: ["dragon", "hue-rotate(270deg) brightness(.7)"],
-  drag_hueso: ["dragon", "grayscale(1) brightness(1.7)"], harpia: ["eagle", "hue-rotate(250deg)"],
-  fenix: ["eagle", "sepia(1) saturate(6) hue-rotate(-30deg)"], salamandra: ["spider", "hue-rotate(100deg) saturate(2)"],
-  bat_fuego: ["bat_small", "hue-rotate(110deg) saturate(2.5) brightness(1.3)"] };
-Object.assign(SUELTA, { drag_hielo: 10, drag_sombra: 10, drag_hueso: 6, harpia: 1, fenix: 14, salamandra: 7, bat_fuego: 1 });
-function recolorear() {
-  for (const [nombre, [base, filtro]] of Object.entries(RECOLORES)) {
-    const c = document.createElement("canvas");
-    c.width = c.height = 512;
-    const g = c.getContext("2d");
-    g.filter = filtro;
-    g.drawImage(img["mob_" + base], 0, 0, 512, 512);
-    img["mob_" + nombre] = c;
-  }
-}
+// ---------- Monstruos nuevos, cada uno con su imagen ----------
+const ARTE8 = ["drag_hielo", "drag_sombra", "drag_hueso", "harpia", "fenix", "salamandra", "bat_fuego",
+  "titan", "demonio", "gusano"].map(n => "mob_" + n);
+nombres.push(...ARTE8);
+ARTE8.forEach(n => cargar(n));
+Object.assign(SUELTA, { drag_hielo: 10, drag_sombra: 10, drag_hueso: 6, harpia: 1, fenix: 14, salamandra: 7,
+  bat_fuego: 1, titan: 14, demonio: 14, gusano: 7 });
 
 // ---------- Cada zona tiene sus propios monstruos ----------
 const stats = nombre => BICHOS.find(b => b[1] === nombre);
@@ -121,7 +112,7 @@ const crear8 = crearMonstruos;
 let mapaListo = false;
 crearMonstruos = () => {
   crear8();
-  if (!mapaListo) { aplicarMapa(); recolorear(); mapaListo = true; }
+  if (!mapaListo) { aplicarMapa(); mapaListo = true; }
   poblar();
 };
 
@@ -149,8 +140,10 @@ function construir(capa) {
         for (let y = cy - r; y <= cy + r; y++)
           if (Math.hypot(x - cx, y - cy) < r) tapar(x, y, "lava");
     esparcir(8, ["Gólem de lava", "golem_lava", 1500, 70, 45, 900, 600, 76]);
-    esparcir(10, ["Araña de azufre", "salamandra", 800, 60, 90, 600, 300, 56], { tira: "#ff7a1a" });
-    esparcir(12, ["Murciélago ígneo", "bat_fuego", 450, 50, 110, 400, 200, 44], { vuela: true });
+    esparcir(10, ["Salamandra", "salamandra", 800, 60, 90, 600, 300, 68], { tira: "#ff7a1a" });
+    esparcir(12, ["Murciélago ígneo", "bat_fuego", 450, 50, 110, 400, 200, 56], { vuela: true });
+    esparcir(5, ["Demonio", "demonio", 1800, 80, 75, 1300, 900, 88], { vuela: true, tira: "#ff4a1a" });
+    esparcir(6, ["Gusano de magma", "gusano", 1300, 75, 1, 900, 500, 80], { tira: "#ffb02e" });
     esparcir(7, ["Espectro abisal", "espectro", 900, 65, 70, 700, 350, 60], { tira: "#8a5cff", vuela: true });
   } else {
     const islas = [[30,49,9],[14,38,8],[46,38,8],[30,27,9],[11,19,7],[49,19,7],[30,9,9]];
@@ -166,11 +159,11 @@ function construir(capa) {
       }
     for (let x = 1; x < 59; x++) for (let y = 1; y < 55; y++) if (!firme.has(x + "," + y)) tapar(x, y, "vacio");
     const v = { vuela: true };
-    esparcir(6, ["Dragón de escarcha", "drag_hielo", 1800, 75, 80, 1400, 900, 76], { vuela: true, tira: "#8fe3ff" });
-    esparcir(5, ["Dragón sombrío", "drag_sombra", 2200, 85, 70, 1700, 1100, 80], { vuela: true, tira: "#c06bff" });
-    esparcir(4, ["Dragón de hueso", "drag_hueso", 2600, 90, 60, 2000, 1400, 84], { vuela: true, tira: "#e8e8d0" });
-    esparcir(10, ["Arpía", "harpia", 700, 60, 115, 600, 300, 56], v);
-    esparcir(6, ["Fénix", "fenix", 1100, 70, 100, 900, 600, 64], { vuela: true, tira: "#ff9a2e" });
+    esparcir(6, ["Dragón de escarcha", "drag_hielo", 1800, 75, 80, 1400, 900, 92], { vuela: true, tira: "#8fe3ff" });
+    esparcir(5, ["Dragón sombrío", "drag_sombra", 2200, 85, 70, 1700, 1100, 94], { vuela: true, tira: "#c06bff" });
+    esparcir(4, ["Dragón de hueso", "drag_hueso", 2600, 90, 60, 2000, 1400, 96], { vuela: true, tira: "#e8e8d0" });
+    esparcir(10, ["Arpía", "harpia", 700, 60, 115, 600, 300, 68], v);
+    esparcir(6, ["Fénix", "fenix", 1100, 70, 100, 900, 600, 80], { vuela: true, tira: "#ff9a2e" });
   }
 }
 
@@ -400,4 +393,25 @@ pintarHud = seguro => {
   if (!cerca(SALIDA) && !cerca(PORTAL)) $("hablar").style.display = "none";
   const jefe = guarida && monstruos.find(m => m.jefe && m.muerto);
   if (jefe) $("msg").textContent = "Jefe derrotado · vuelve en " + Math.ceil(jefe.muerto) + " s";
+};
+
+// ---------- Portales de pago: Cielo y Abismo ----------
+const PRECIO_PORTAL = 50; // en cobre; cambia este número cuando quieras
+ABISMO.nombre = "El Abismo";
+CIELO.nombre = "El Cielo";
+const hudPortal = pintarHud;
+pintarHud = seguro => {
+  hudPortal(seguro);
+  if (enCueva) return;
+  const g = [ABISMO, CIELO].find(g => Math.hypot(yo.x - g.x * T, yo.y - g.y * T) < 60);
+  if (!g) return;
+  const b = $("hablar");
+  b.textContent = yo.nivel < g.nivel ? "🔒 Nivel " + g.nivel :
+    yo.cobre < PRECIO_PORTAL ? "Necesitas " + PRECIO_PORTAL + " cobre" : "🌀 Portal · " + PRECIO_PORTAL + " cobre";
+  b.onclick = () => {
+    if (yo.nivel < g.nivel || yo.cobre < PRECIO_PORTAL) return;
+    yo.cobre -= PRECIO_PORTAL;
+    guardar();
+    entrarGuarida(g);
+  };
 };
