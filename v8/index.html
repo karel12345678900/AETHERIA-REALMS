@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aetheria Realms</title>
+<body>Cargando...
+<script>
+// Junta todas las versiones en una sola página y corrige errores antiguos
+const archivos = ["../v4/index.html", "../v2/mundo.js", "../v3/datos.js", "../v3/juego.js", "../v3/menu.js",
+  "../v4/extra.js", "../v5/extra.js", "../v6/extra.js", "../v7/extra.js", "../v7/arte.js", "extra.js"];
+Promise.all(archivos.map(u => fetch(u).then(r => { if (!r.ok) throw u; return r.text(); }))).then(t => {
+  let [html, mundo, datos, juego, ...resto] = t;
+  mundo = mundo.replace("W = 50, H = 50", "W = 200, H = 200")
+    .replace('"walk_guardian",', '"walk_guardian", "mapa", "mob_eagle", "mob_golem_lava", "mob_espectro", "mob_vampire_bat",')
+    // dentro de cuevas y capas ya no existe la "zona segura" del pueblo
+    .replace("(x, y) => x >= 16", '(x, y) => !(typeof enCueva !== "undefined" && enCueva) && x >= 16');
+  juego = juego.replace('["hab", habilidad]', '["hab", () => habilidad()]')
+    .replace("yo.pociones < 1 ||", "yo.pociones < 1 || Date.now() < (window.esperaPocion || 0) ||")
+    .replace("yo.pociones--;", "yo.pociones--; window.esperaPocion = Date.now() + 6000;");
+  const codigo = [mundo, datos, juego, ...resto].map(c => "<script>" + c + "<\/script>").join("");
+  html = html.replace(/<script src="[^"]*"><\/script>\s*/g, "").replace("</body>", () => codigo + "</body>");
+  document.open();
+  document.write(html);
+  document.close();
+}).catch(e => document.body.textContent = "No se pudo cargar: " + e);
+</script>
